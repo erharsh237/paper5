@@ -7,6 +7,9 @@ import {
   handleServerError,
   handleCheckAccount
 } from './_publicHandlers.js'
+import { handleGithubWebhook } from './_githubWebhook.js'
+import { handleSendDigest, handlePublicSprintReport, handleCronDigest } from './_shippedDigest.js'
+import { handleScanBlockers, handleCronBlockerScan } from './_blockerDetector.js'
 
 const ACTION_HANDLERS = {
   contact: handleContact,
@@ -16,7 +19,13 @@ const ACTION_HANDLERS = {
   'not-found': handleNotFound,
   '500': handleServerError,
   'server-error': handleServerError,
-  'check-account': handleCheckAccount
+  'check-account': handleCheckAccount,
+  'github-webhook': handleGithubWebhook,
+  'send-digest': handleSendDigest,
+  'sprint-report': handlePublicSprintReport,
+  'cron-digest': handleCronDigest,
+  'scan-blockers': handleScanBlockers,
+  'cron-blockers': handleCronBlockerScan
 }
 
 /**
@@ -34,6 +43,10 @@ function resolveAction(req) {
   if (pathname === '/api/product-feedback') return 'product-feedback'
   if (pathname === '/api/forgot-password') return 'forgot-password'
   if (pathname === '/api/check-account') return 'check-account'
+  if (pathname === '/api/github-webhook') return 'github-webhook'
+  if (pathname === '/api/send-digest') return 'send-digest'
+  if (pathname === '/api/sprint-report') return 'sprint-report'
+  if (pathname === '/api/scan-blockers') return 'scan-blockers'
   if (pathname === '/api/500' || pathname === '/500') return '500'
   return 'not-found'
 }

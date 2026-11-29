@@ -148,7 +148,7 @@ export default async function handler(req, res) {
 
         res.setHeader('Content-Type', 'text/csv; charset=utf-8')
         res.setHeader('Content-Disposition', `attachment; filename="paper5-workspace-tasks-${Date.now()}.csv"`)
-        return res.status(200).send(header + rows)
+        return res.status(200).end(header + rows)
       }
     } catch (e) {
       return res.status(500).json({ error: 'Failed to generate export' })
@@ -180,7 +180,7 @@ export default async function handler(req, res) {
         .order('created_at', { ascending: false }),
       supabaseAdmin
         .from('deadlines')
-        .select('id, workspace_id, title, status, priority, due_date, assignee_id, sprint_id, created_at, description, tags, custom_fields')
+        .select('id, workspace_id, title, status, priority, due_date, assignee_id, assignee_name, assignee_email, sprint_id, created_at, description, labels, review_note, blocker_info, last_activity_at')
         .eq('workspace_id', workspaceId)
         .order('due_date', { ascending: true }),
       supabaseAdmin
@@ -217,9 +217,17 @@ export default async function handler(req, res) {
 
     const unassignedTasks = activeTasks.filter((t) => !t.assignee_id && !t.assigneeId && !t.assignee_email && !t.assigneeEmail)
 
+    const twoDaysAgoMs = now.getTime() - 48 * 60 * 60 * 1000
+    const threeDaysAgoMs = now.getTime() - 72 * 60 * 60 * 1000
     const stalledTasks = activeTasks.filter((t) => {
+      if (t.blocker_info) return true
+      const status = (t.status || '').toLowerCase()
       const lastActive = t.last_activity_at || t.created_at || t.createdAt
-      return lastActive && new Date(lastActive) < new Date(sevenDaysAgo)
+      if (!lastActive) return false
+      const lastMs = new Date(lastActive).getTime()
+      if (['review', 'in_review'].includes(status) && lastMs < twoDaysAgoMs) return true
+      if (['in_progress', 'doing'].includes(status) && lastMs < threeDaysAgoMs) return true
+      return lastMs < new Date(sevenDaysAgo).getTime()
     })
 
     // Project summaries

@@ -670,14 +670,14 @@
 
 .bento-card {
   background: #ffffff;
-  border-radius: 24px;
-  padding: 22px 24px;
+  border-radius: 18px;
+  padding: 15px 18px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
   border: 1px solid rgba(0, 0, 0, 0.05);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 145px;
+  min-height: 118px;
   animation: bentoFadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -696,11 +696,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .bento-card-title {
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #71717a;
   text-transform: uppercase;
@@ -731,12 +731,12 @@
 .bento-stat-hero-row {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
 .bento-stat-hero-number {
-  font-size: 34px;
+  font-size: 28px;
   font-weight: 800;
   color: #18181b;
   line-height: 1;
@@ -805,16 +805,16 @@
 }
 
 .bento-emerald-number {
-  font-size: 30px;
+  font-size: 25px;
   font-weight: 800;
   color: #ffffff;
-  margin: 4px 0 0 0;
+  margin: 2px 0 0 0;
   letter-spacing: -0.02em;
 }
 
 .bento-emerald-icon-box {
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   background: rgba(255, 255, 255, 0.2);
   border-radius: 12px;
   display: flex;
@@ -999,6 +999,12 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.bento-tabs-left::-webkit-scrollbar {
+  display: none;
 }
 
 .bento-nav-tab {

@@ -27,6 +27,9 @@ export default defineConfig(({ mode }) => {
             '/api/feedback': { file: 'api/public.js', query: { action: 'feedback' } },
             '/api/product-feedback': { file: 'api/public.js', query: { action: 'product-feedback' } },
             '/api/forgot-password': { file: 'api/public.js', query: { action: 'forgot-password' } },
+            '/api/github-webhook': { file: 'api/public.js', query: { action: 'github-webhook' } },
+            '/api/send-digest': { file: 'api/public.js', query: { action: 'send-digest' } },
+            '/api/sprint-report': { file: 'api/public.js', query: { action: 'sprint-report' } },
             '/api/admin': { file: 'api/admin.js' },
             '/api/admin-overview': { file: 'api/admin.js', query: { action: 'overview' } },
             '/api/audit-logs': { file: 'api/admin.js', query: { action: 'audit-logs' } },
@@ -62,6 +65,12 @@ export default defineConfig(({ mode }) => {
                 res.json = function(data) {
                   this.setHeader('Content-Type', 'application/json')
                   this.end(JSON.stringify(data))
+                  return this
+                }
+              }
+              if (!res.send) {
+                res.send = function(data) {
+                  this.end(typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data))
                   return this
                 }
               }

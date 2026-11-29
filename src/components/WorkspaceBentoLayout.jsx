@@ -24,7 +24,9 @@ import {
   Download,
   ChevronRight,
   SlidersHorizontal,
-  CheckSquare
+  CheckSquare,
+  ExternalLink,
+  Sparkles
 } from 'lucide-react'
 import './AdminCommandCenter.css'
 import './WorkspaceBentoLayout.css'
@@ -237,8 +239,78 @@ export default function WorkspaceBentoLayout({ children }) {
     }
   }, [location.pathname, workspaceId, user, workspace])
 
-  const handleExportCSV = () => {
-    window.location.href = `/api/admin?workspaceId=${encodeURIComponent(workspaceId)}&action=export&type=tasks`
+  const [digestBanner, setDigestBanner] = useState('')
+  const [reportsMenuOpen, setReportsMenuOpen] = useState(false)
+
+  const handleShareReport = async () => {
+    try {
+      const { data: sess } = await supabase.auth.getSession()
+      const token = sess?.session?.access_token
+      if (!token || !workspaceId) return
+      const res = await fetch('/api/send-digest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ workspaceId, mode: 'share_link' })
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.reportUrl) throw new Error(json.error || 'Could not generate report link.')
+      await navigator.clipboard?.writeText(json.reportUrl).catch(() => {})
+      setDigestBanner(`Live report link copied: ${json.reportUrl}`)
+      setTimeout(() => setDigestBanner(''), 6000)
+    } catch (err) {
+      setDigestBanner(err?.message || 'Failed to generate live report link.')
+      setTimeout(() => setDigestBanner(''), 5000)
+    }
+  }
+
+  const handleSendDigestNow = async () => {
+    try {
+      const { data: sess } = await supabase.auth.getSession()
+      const token = sess?.session?.access_token
+      if (!token || !workspaceId) return
+      const res = await fetch('/api/send-digest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ workspaceId, postToChannels: true })
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error || 'Failed to send digest.')
+      setDigestBanner(json.emailSent ? `Shipped Digest sent to ${json.recipient}!` : `Digest ready! Report: ${json.reportUrl}`)
+      setTimeout(() => setDigestBanner(''), 6000)
+    } catch (err) {
+      setDigestBanner(err?.message || 'Failed to send Shipped Digest.')
+      setTimeout(() => setDigestBanner(''), 5000)
+    }
+  }
+
+  const handleExportCSV = async () => {
+    try {
+      const { data: sess } = await supabase.auth.getSession()
+      const token = sess?.session?.access_token
+      const res = await fetch(
+        `/api/admin?workspaceId=${encodeURIComponent(workspaceId)}&action=export&type=tasks`,
+        {
+          credentials: 'include',
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        }
+      )
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.error || 'Failed to export tasks CSV.')
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `paper5-workspace-tasks-${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setDigestBanner(err?.message || 'Failed to export tasks CSV.')
+      setTimeout(() => setDigestBanner(''), 5000)
+    }
   }
 
   const contextValue = useMemo(() => ({
@@ -496,16 +568,65 @@ export default function WorkspaceBentoLayout({ children }) {
                   )}
                 </div>
 
-                {/* Action Buttons */}
-                <button
-                  type="button"
-                  className="bento-pill-action-btn"
-                  onClick={handleExportCSV}
-                  title="Export Tasks to CSV"
-                >
-                  <Download size={14} />
-                  <span>Export CSV</span>
-                </button>
+                {/* Reports & Export Dropdown (keeps top bar single-row & uncluttered) */}
+                <div style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    className="bento-pill-action-btn"
+                    onClick={() => setReportsMenuOpen((v) => !v)}
+                    title="Reports, Digest & Export"
+                  >
+                    <Download size={14} />
+                    <span>Reports</span>
+                  </button>
+
+                  {reportsMenuOpen && (
+                    <div
+                      onClick={() => setReportsMenuOpen(false)}
+                      style={{
+                        position: 'absolute',
+                        right: 0,
+                        top: 'calc(100% + 8px)',
+                        width: '220px',
+                        background: 'var(--surface-1, #FFFFFF)',
+                        border: '1px solid var(--border-soft, #E2E8F0)',
+                        borderRadius: '14px',
+                        boxShadow: '0 12px 32px rgba(15, 23, 42, 0.12)',
+                        padding: '6px',
+                        zIndex: 60,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '2px'
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={handleSendDigestNow}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '8px', border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, color: 'var(--text, #0F172A)', textAlign: 'left' }}
+                      >
+                        <Sparkles size={14} color="#059669" />
+                        <span>Send Shipped Digest</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleShareReport}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '8px', border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, color: 'var(--text, #0F172A)', textAlign: 'left' }}
+                      >
+                        <ExternalLink size={14} color="#2563EB" />
+                        <span>Copy Live Sprint Link</span>
+                      </button>
+                      <div style={{ height: '1px', background: 'var(--border-soft, #F1F5F9)', margin: '2px 4px' }} />
+                      <button
+                        type="button"
+                        onClick={handleExportCSV}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '8px', border: 'none', background: 'transparent', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, color: 'var(--text, #0F172A)', textAlign: 'left' }}
+                      >
+                        <Download size={14} color="#64748B" />
+                        <span>Export Tasks CSV</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
 
                 <button
                   type="button"
@@ -532,6 +653,12 @@ export default function WorkspaceBentoLayout({ children }) {
                 </div>
               </div>
             </header>
+
+            {digestBanner && (
+              <div style={{ marginBottom: '12px', padding: '10px 14px', borderRadius: '10px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: '12.5px', fontWeight: 600 }}>
+                {digestBanner}
+              </div>
+            )}
 
             {/* ── ROUTE BODY ── */}
             <div className="bento-route-body">

@@ -7385,23 +7385,7 @@
   }
 }
 
-/* ── Guaranteed Visibility & Clean Card Surface Definitions ── */
-.workflow-cards-grid,
-.integrations-cards-grid,
-.security-compact-grid,
-.pricing-grid {
-  opacity: 1 !important;
-  visibility: visible !important;
-}
-
-.workflow-card,
-.integration-app-card,
-.security-card,
-.pricing-card {
-  opacity: 1 !important;
-  visibility: visible !important;
-  transform: none !important;
-}
+/* ── Clean Card Surface Definitions (visibility handled by MotionSystem) ── */
 
 /* ─────────────────────────────────────────────────────────────────────────────
    SECTION: ORIGIN & PURPOSE ("Why We Built Paper5" - Desktop & Mobile)
@@ -7704,20 +7688,23 @@
   .origin-tab-dot.breaking-dot { background: #f59e0b !important; }
   .origin-tab-dot.resolution-dot { background: #10b981 !important; }
 
-  .origin-narrative-grid {
-    display: block !important;
-    gap: 0 !important;
-  }
-  .origin-column.mobile-hidden {
+  .origin-mobile-tabs,
+  .origin-mobile-dots {
     display: none !important;
   }
+
+  .origin-narrative-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 28px !important;
+  }
+  .origin-column.mobile-hidden,
   .origin-column.mobile-visible {
     display: flex !important;
-    background: rgba(255, 255, 255, 0.04) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 16px !important;
-    padding: 22px 18px !important;
-    animation: fadeInScale 0.25s ease-out !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
   }
   .origin-column-title {
     font-size: 17px !important;
@@ -7726,28 +7713,6 @@
   .origin-column-text {
     font-size: 14px !important;
     line-height: 1.55 !important;
-  }
-  .origin-mobile-dots {
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    gap: 8px !important;
-    margin-top: 20px !important;
-  }
-  .origin-dot {
-    width: 8px !important;
-    height: 8px !important;
-    border-radius: 50% !important;
-    background: rgba(255, 255, 255, 0.2) !important;
-    border: none !important;
-    padding: 0 !important;
-    cursor: pointer !important;
-    transition: all 0.2s ease !important;
-  }
-  .origin-dot.active {
-    width: 22px !important;
-    border-radius: 10px !important;
-    background: #ffffff !important;
   }
 
   /* 2. Problem & Pillars: Segment Switcher */
@@ -7833,45 +7798,74 @@
     line-height: 1.45 !important;
   }
 
-  /* 3. Features: Clean horizontal pill strip & compact cards */
+  /* 3. Features: Clean 2x2 tab grid & responsive terminal */
   .features-showcase-section {
     padding: 48px 0 !important;
   }
   .features-tab-nav {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    justify-content: flex-start !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
     gap: 8px !important;
-    padding-bottom: 8px !important;
+    overflow-x: visible !important;
     margin-bottom: 18px !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
-  }
-  .features-tab-nav::-webkit-scrollbar {
-    display: none !important;
+    padding-bottom: 0 !important;
   }
   .feature-tab-btn {
-    flex-shrink: 0 !important;
-    padding: 8px 14px !important;
-    font-size: 13px !important;
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 10px 8px !important;
+    font-size: 12px !important;
+    white-space: normal !important;
+    text-align: center !important;
+    line-height: 1.25 !important;
   }
   .feature-panel-card {
     grid-template-columns: 1fr !important;
     padding: 20px 16px !important;
     gap: 20px !important;
   }
+  .term-line {
+    flex-wrap: wrap !important;
+    line-height: 1.55 !important;
+  }
+  .term-cmd {
+    white-space: nowrap !important;
+  }
 
-  /* 4. Onboarding Workflow: Compact card spacing */
+  /* 4. Onboarding Workflow: Side-by-side horizontal snap deck on mobile */
   .how-it-works-section {
     padding: 48px 0 !important;
   }
+  .how-it-works-section .section-header {
+    margin-bottom: 24px !important;
+  }
   .workflow-cards-grid {
-    grid-template-columns: 1fr !important;
-    gap: 14px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory !important;
+    gap: 12px !important;
+    padding: 4px 16px 14px 16px !important;
+    margin: 0 -16px !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+  }
+  .workflow-cards-grid::-webkit-scrollbar {
+    display: none !important;
   }
   .workflow-card {
+    flex: 0 0 80vw !important;
+    max-width: 310px !important;
+    scroll-snap-align: center !important;
     padding: 20px 16px !important;
+  }
+  .micro-ui-header,
+  .micro-meta-row {
+    gap: 12px !important;
+    width: 100% !important;
+  }
+  .micro-segmented-control {
+    gap: 4px !important;
   }
 
   /* 5. Integrations: 2-Column Grid (Not Newspaper Column) */
@@ -7902,13 +7896,17 @@
     line-height: 1.4 !important;
   }
 
-  /* 6. Security: 2-Column Grid */
+  /* 6. Security: Preserve 2x2 grid on mobile & tablet */
+  .trust-architecture-section,
   .security-section {
     padding: 48px 0 !important;
   }
+  #launch-offer {
+    padding: 36px 16px !important;
+  }
   .security-compact-grid {
     display: grid !important;
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px !important;
   }
   .security-card {
@@ -7930,25 +7928,35 @@
     line-height: 1.4 !important;
   }
 
-  /* 7. Pricing: Full width cards with clean spacing */
+  /* 7. Pricing: Side-by-side horizontal snap deck on mobile */
   .pricing-section {
     padding: 48px 0 !important;
   }
   .pricing-grid {
     display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    gap: 16px !important;
-    width: 100% !important;
-    max-width: 440px !important;
-    margin: 0 auto !important;
-    padding: 0 !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory !important;
+    gap: 14px !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 -16px !important;
+    padding: 22px 16px 20px 16px !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+  }
+  .pricing-grid::-webkit-scrollbar {
+    display: none !important;
   }
   .pricing-card {
-    width: 100% !important;
-    padding: 24px 18px !important;
+    flex: 0 0 82vw !important;
+    width: 82vw !important;
+    max-width: 320px !important;
+    scroll-snap-align: center !important;
+    padding: 22px 18px !important;
     box-sizing: border-box !important;
-    border-radius: 14px !important;
+    border-radius: 16px !important;
   }
 
   /* 8. Final CTA: Edge-to-edge black background */
@@ -8264,11 +8272,20 @@
   }
 
   .outcome-spec-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .outcome-spec-cell {
-    padding: 16px 16px;
+    padding: 14px 12px;
+  }
+
+  .outcome-spec-cell h3 {
+    font-size: 13px;
+  }
+
+  .outcome-spec-cell p {
+    font-size: 11.5px;
+    line-height: 1.45;
   }
 }
 
@@ -8499,12 +8516,97 @@
     padding: 48px 0;
   }
 
+  .integrations-bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .int-bento-card {
+    padding: 14px 12px;
+    gap: 10px;
+  }
+
+  .int-bento--github,
+  .int-bento--wide {
+    grid-column: span 2;
+  }
+
+  .int-bento--api,
   .int-bento--third {
-    grid-column: span 12;
+    grid-column: span 1;
+  }
+
+  .int-bento-body h3 {
+    font-size: 13.5px;
+  }
+
+  .int-bento-body p {
+    font-size: 11.5px;
+    line-height: 1.4;
   }
 
   .int-bento-wide-left {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   GLOBAL MOTION MICRO-INTERACTIONS & ACCESSIBILITY
+   ════════════════════════════════════════════════════════════════ */
+.term-cursor {
+  display: inline-block;
+  margin-left: 3px;
+  color: #34d399;
+  font-weight: 700;
+  animation: p5CursorBlink 1.1s steps(2, start) infinite;
+}
+
+@keyframes p5CursorBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.workflow-card-icon,
+.app-card-icon,
+.security-card-icon {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+}
+
+.workflow-card:hover .workflow-card-icon,
+.int-bento-card:hover .app-card-icon,
+.security-card:hover .security-card-icon {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.final-cta-btn-arrow {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.final-cta-action-btn:hover .final-cta-btn-arrow {
+  transform: translateX(4px);
+}
+
+.footer-column a,
+.footer-column .text-link-btn,
+.footer-socials a {
+  transition: color 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+.footer-socials a:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .term-cursor {
+    animation: none;
+    opacity: 1;
+  }
+  .workflow-card:hover .workflow-card-icon,
+  .int-bento-card:hover .app-card-icon,
+  .security-card:hover .security-card-icon,
+  .final-cta-action-btn:hover .final-cta-btn-arrow,
+  .footer-socials a:hover {
+    transform: none;
   }
 }

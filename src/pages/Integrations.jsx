@@ -262,6 +262,205 @@ export default function Integrations() {
     }
   }
 
+  const leftIds = ['google_calendar', 'discord']
+  const leftCards = INTEGRATIONS.filter(i => leftIds.includes(i.id))
+  const rightCards = INTEGRATIONS.filter(i => !leftIds.includes(i.id))
+
+  const renderIntegrationCard = (integration) => {
+    const isAllowedByPlan = currentPlan.allowedIntegrations ? currentPlan.allowedIntegrations.includes(integration.id) : true
+    const configured = integration.isConfigured(formConfig, formCredentials)
+    const result = testResults[integration.id]
+    const brandMeta = BRAND_META[integration.id] || { iconClass: 'icon-api', icon: <Terminal size={16} />, previewLabel: integration.name, previewDot: '#10b981', previewText: 'Configured', previewMeta: 'Live' }
+    const brandClass = `bento-card bento-card-${integration.id}`
+    const isGoogleCal = integration.id === 'google_calendar'
+    const isGoogleConnected = isGoogleCal && Boolean(googleCalendar?.actions?.hasValidToken())
+
+    let chipMeta = { ...brandMeta }
+    if (isGoogleCal) {
+      if (isGoogleConnected) {
+        if (calendarEvents.length > 0) {
+          const first = calendarEvents[0]
+          const timeStr = first.start?.dateTime ? new Date(first.start.dateTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'All-day'
+          chipMeta = { ...chipMeta, previewLabel: first.summary || 'Upcoming Meeting', previewDot: '#10b981', previewText: timeStr, previewMeta: 'Live' }
+        } else {
+          chipMeta = { ...chipMeta, previewLabel: 'Google Calendar', previewDot: '#10b981', previewText: 'No upcoming meetings', previewMeta: 'Connected' }
+        }
+      } else if (configured) {
+        chipMeta = { ...chipMeta, previewLabel: 'Google Calendar', previewDot: '#3b82f6', previewText: 'Click to connect account', previewMeta: 'Ready' }
+      }
+    }
+
+    return (
+      <div key={integration.id} className={brandClass}>
+        <div
+          className="integration-card-top"
+          style={{ cursor: 'pointer', userSelect: 'none' }}
+          onClick={() => toggleCard(integration.id)}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div className={`bento-brand-icon ${chipMeta.iconClass}`}>
+              {chipMeta.icon}
+            </div>
+            <div>
+              <h3 style={{ fontSize: '15px', margin: 0 }}>{integration.name}</h3>
+              <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '1px' }}>
+                {isAllowedByPlan ? (configured ? (isGoogleCal ? (isGoogleConnected ? 'Account connected' : 'Ready to link account') : 'Ready & active') : 'Click to configure') : 'Plan upgrade required'}
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className={`integration-status${configured && isAllowedByPlan ? ' integration-status--ready' : ''}`}>
+              {!isAllowedByPlan ? 'Locked' : (configured ? (isGoogleCal && isGoogleConnected ? 'Connected' : 'Active') : 'Setup')}
+            </span>
+            <span style={{ fontSize: '10px', color: 'var(--text-tertiary)', transform: expandedCards[integration.id] ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▼</span>
+          </div>
+        </div>
+
+        <p className="integration-desc">{integration.description}</p>
+
+        {!expandedCards[integration.id] && (
+          <div className="bento-preview-chip" onClick={() => toggleCard(integration.id)} style={{ cursor: 'pointer' }} title="Click to expand settings">
+            <div className="bento-preview-left">
+              <span className="bento-preview-dot" style={{ background: chipMeta.previewDot || (configured ? '#10b981' : (isAllowedByPlan ? '#3b82f6' : '#f59e0b')) }} />
+              <span>{chipMeta.previewLabel}</span>
+              <span style={{ color: 'var(--muted, #64748B)' }}>&bull;</span>
+              <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>{chipMeta.previewText}</span>
+            </div>
+            <span className="bento-preview-meta">{chipMeta.previewMeta}</span>
+          </div>
+        )}
+
+        {expandedCards[integration.id] && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px' }}>
+            {!isAllowedByPlan ? (
+              <div style={{ padding: '16px', background: 'rgba(245, 158, 11, 0.05)', border: '1px dashed rgba(245, 158, 11, 0.3)', borderRadius: '8px', fontSize: '13px', textAlign: 'center' }}>
+                <div style={{ fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                  {integration.name} is exclusive to {integration.id === 'github' ? 'Team & Pro Plans' : 'Pro Plan'}.
+                </div>
+                <p style={{ margin: '0 0 12px 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Upgrade your workspace tier to connect {integration.name} for team notifications &amp; workflow triggers.
+                </p>
+                <button className="btn-primary btn-sm" onClick={() => setIsPricingModalOpen(true)}>
+                  Upgrade Plan
+                </button>
+              </div>
+            ) : (
+              <>
+                {isGoogleCal && (
+                  <div style={{ padding: '12px 14px', background: isGoogleConnected ? 'rgba(16, 185, 129, 0.08)' : 'var(--bg-layer-2)', border: `1px solid ${isGoogleConnected ? 'rgba(16, 185, 129, 0.25)' : 'var(--border-subtle)'}`, borderRadius: '8px', fontSize: '12.5px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <div>
+                      <div style={{ fontWeight: 600, color: isGoogleConnected ? '#059669' : 'var(--text-primary)' }}>
+                        {isGoogleConnected ? '✓ Personal Google Account Connected' : 'Google Account Not Linked'}
+                      </div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
+                        {isGoogleConnected ? 'Your calendar events are syncing with your workspace.' : 'Click to authorize your personal Google Calendar.'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className={isGoogleConnected ? "btn-ghost btn-sm" : "btn-primary btn-sm"}
+                      style={{ fontSize: '12px', padding: '5px 12px', height: 'auto', color: isGoogleConnected ? 'var(--accent-critical)' : undefined }}
+                      onClick={async () => {
+                        if (isGoogleConnected) {
+                          googleCalendar.actions.disconnectCalendar()
+                          setCalendarEvents([])
+                          setTestResults(prev => ({ ...prev, google_calendar: { ok: 'Google account disconnected.' } }))
+                        } else {
+                          try {
+                            await googleCalendar.actions.connectCalendar(formConfig, formCredentials)
+                            setTestResults(prev => ({ ...prev, google_calendar: { ok: 'Google account connected successfully!' } }))
+                          } catch (err) {
+                            setTestResults(prev => ({ ...prev, google_calendar: { error: err.message || 'Failed to connect.' } }))
+                          }
+                        }
+                      }}
+                    >
+                      {isGoogleConnected ? 'Disconnect' : 'Connect Account'}
+                    </button>
+                  </div>
+                )}
+
+                <div className="integration-fields">
+                  {integration.configFields.map(f => {
+                    const isPassword = f.type === 'password'
+                    const isShown = showSecrets[f.key]
+                    const inputType = isPassword ? (isShown ? 'text' : 'password') : 'text'
+                    return (
+                      <div className="field" key={f.key}>
+                        <label>{f.label}</label>
+                        <input
+                          type={inputType}
+                          value={formConfig[f.key] || ''}
+                          placeholder={f.placeholder}
+                          onChange={(e) => setFormConfig(prev => ({ ...prev, [f.key]: e.target.value }))}
+                          disabled={!isAdmin}
+                        />
+                      </div>
+                    )
+                  })}
+                  {integration.credentialFields.map(f => {
+                    const isShown = showSecrets[f.key]
+                    const inputType = isShown ? 'text' : 'password'
+                    return (
+                      <div className="field" key={f.key}>
+                        <label>{f.label} <span className="integration-private-tag">(private)</span></label>
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                          <input
+                            type={inputType}
+                            value={formCredentials[f.key] || ''}
+                            onChange={(e) => setFormCredentials(prev => ({ ...prev, [f.key]: e.target.value }))}
+                            style={{ width: '100%', paddingRight: '36px' }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {integration.id === 'github' && workspaceId && (
+                  <div className="field" style={{ marginTop: '10px' }}>
+                    <label>Webhook URL (Auto-Sync PRs)</label>
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                      <input
+                        type="text"
+                        readOnly
+                        value={`https://app.paper5.co/api/github-webhook?workspaceId=${workspaceId}`}
+                        style={{ flex: 1, fontSize: '11px', fontFamily: 'monospace' }}
+                      />
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ padding: '7px 10px', fontSize: '11px', whiteSpace: 'nowrap' }}
+                        onClick={() => {
+                          navigator.clipboard?.writeText(`https://app.paper5.co/api/github-webhook?workspaceId=${workspaceId}`)
+                          setTestResults(prev => ({ ...prev, github: { ok: 'Webhook URL copied!' } }))
+                        }}
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="integration-actions-row" style={{ marginTop: '4px' }}>
+                  <button className="btn-primary btn-sm" disabled={savingId === integration.id} onClick={() => handleSave(integration)} style={{ minWidth: '80px' }}>
+                    {savingId === integration.id ? 'Saving…' : 'Save'}
+                  </button>
+                  <button className="btn-ghost btn-sm" disabled={!configured || result?.loading} onClick={() => handleTest(integration)}>
+                    {result?.loading ? 'Testing…' : 'Test'}
+                  </button>
+                </div>
+
+                {result?.error && <div className="form-error">{result.error}</div>}
+                {result?.ok && <div className="form-status form-status--ok">{result.ok}</div>}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="dash-root">
       <main className="dash-container" style={{ paddingBottom: '48px' }}>
@@ -627,8 +826,10 @@ print(response.json())`}
             )}
           </div>
 
-          {/* Bento Tile: Spans 8 Columns - Meeting Notes & Google Calendar Sync */}
-          <div className="bento-tile-8 bento-card bento-card-google">
+          {/* Left 8-Column Stack */}
+          <div className="bento-tile-8" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {/* Bento Tile: Meeting Notes & Google Calendar Sync */}
+            <div className="bento-card bento-card-google">
             <div className="integration-card-top">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div className="bento-brand-icon icon-google">
@@ -742,203 +943,11 @@ print(response.json())`}
               )}
             </div>
           </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px', alignItems: 'start' }}>
+            {leftCards.map(renderIntegrationCard)}
+          </div>
 
-          {/* Bento Tiles: Spans 4 Columns Each for GitHub, Discord, Slack, Vercel */}
-          {INTEGRATIONS.map(integration => {
-            const isAllowedByPlan = currentPlan.allowedIntegrations ? currentPlan.allowedIntegrations.includes(integration.id) : true
-            const configured = integration.isConfigured(formConfig, formCredentials)
-            const result = testResults[integration.id]
-            const brandMeta = BRAND_META[integration.id] || { iconClass: 'icon-api', icon: <Terminal size={16} />, previewLabel: integration.name, previewDot: '#10b981', previewText: 'Configured', previewMeta: 'Live' }
-            const brandClass = `bento-tile-4 bento-card bento-card-${integration.id}`
-            const isGoogleCal = integration.id === 'google_calendar'
-            const isGoogleConnected = isGoogleCal && Boolean(googleCalendar?.actions?.hasValidToken())
-
-            // Dynamic StageShow preview chip
-            let chipMeta = { ...brandMeta }
-            if (isGoogleCal) {
-              if (isGoogleConnected) {
-                if (calendarEvents.length > 0) {
-                  const first = calendarEvents[0]
-                  const timeStr = first.start?.dateTime ? new Date(first.start.dateTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'All-day'
-                  chipMeta = {
-                    ...chipMeta,
-                    previewLabel: first.summary || 'Upcoming Meeting',
-                    previewDot: '#10b981',
-                    previewText: timeStr,
-                    previewMeta: 'Live'
-                  }
-                } else {
-                  chipMeta = {
-                    ...chipMeta,
-                    previewLabel: 'Google Calendar',
-                    previewDot: '#10b981',
-                    previewText: 'No upcoming meetings',
-                    previewMeta: 'Connected'
-                  }
-                }
-              } else if (configured) {
-                chipMeta = {
-                  ...chipMeta,
-                  previewLabel: 'Google Calendar',
-                  previewDot: '#3b82f6',
-                  previewText: 'Click to connect account',
-                  previewMeta: 'Ready'
-                }
-              }
-            }
-
-            return (
-              <div key={integration.id} className={brandClass}>
-                <div 
-                  className="integration-card-top" 
-                  style={{ cursor: 'pointer', userSelect: 'none' }} 
-                  onClick={() => toggleCard(integration.id)}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div className={`bento-brand-icon ${chipMeta.iconClass}`}>
-                      {chipMeta.icon}
-                    </div>
-                    <div>
-                      <h3 style={{ fontSize: '15px', margin: 0 }}>{integration.name}</h3>
-                      <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '1px' }}>
-                        {isAllowedByPlan ? (configured ? (isGoogleCal ? (isGoogleConnected ? 'Account connected' : 'Ready to link account') : 'Ready & active') : 'Click to configure') : 'Plan upgrade required'}
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span className={`integration-status${configured && isAllowedByPlan ? ' integration-status--ready' : ''}`}>
-                      {!isAllowedByPlan ? 'Locked' : (configured ? (isGoogleCal && isGoogleConnected ? 'Connected' : 'Active') : 'Setup')}
-                    </span>
-                    <span style={{ fontSize: '10px', color: 'var(--text-tertiary)', transform: expandedCards[integration.id] ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▼</span>
-                  </div>
-                </div>
-
-                <p className="integration-desc">{integration.description}</p>
-
-                {!expandedCards[integration.id] && (
-                  <div className="bento-preview-chip" onClick={() => toggleCard(integration.id)} style={{ cursor: 'pointer' }} title="Click to expand settings">
-                    <div className="bento-preview-left">
-                      <span className="bento-preview-dot" style={{ background: chipMeta.previewDot || (configured ? '#10b981' : (isAllowedByPlan ? '#3b82f6' : '#f59e0b')) }} />
-                      <span>{chipMeta.previewLabel}</span>
-                      <span style={{ color: 'var(--muted, #64748B)' }}>&bull;</span>
-                      <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>{chipMeta.previewText}</span>
-                    </div>
-                    <span className="bento-preview-meta">{chipMeta.previewMeta}</span>
-                  </div>
-                )}
-
-                {expandedCards[integration.id] && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px' }}>
-                    {!isAllowedByPlan ? (
-                      <div style={{ padding: '16px', background: 'rgba(245, 158, 11, 0.05)', border: '1px dashed rgba(245, 158, 11, 0.3)', borderRadius: '8px', fontSize: '13px', textAlign: 'center' }}>
-                        <div style={{ fontWeight: 700, marginBottom: '6px', color: 'var(--text-primary)' }}>
-                          {integration.name} is exclusive to {integration.id === 'github' ? 'Team & Pro Plans' : 'Pro Plan'}.
-                        </div>
-                        <p style={{ margin: '0 0 12px 0', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                          Upgrade your workspace tier to connect {integration.name} for team notifications & workflow triggers.
-                        </p>
-                        <button className="btn-primary btn-sm" onClick={() => setIsPricingModalOpen(true)}>
-                          Upgrade Plan
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        {isGoogleCal && (
-                          <div style={{ padding: '12px 14px', background: isGoogleConnected ? 'rgba(16, 185, 129, 0.08)' : 'var(--bg-layer-2)', border: `1px solid ${isGoogleConnected ? 'rgba(16, 185, 129, 0.25)' : 'var(--border-subtle)'}`, borderRadius: '8px', fontSize: '12.5px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                            <div>
-                              <div style={{ fontWeight: 600, color: isGoogleConnected ? '#059669' : 'var(--text-primary)' }}>
-                                {isGoogleConnected ? '✓ Personal Google Account Connected' : 'Google Account Not Linked'}
-                              </div>
-                              <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
-                                {isGoogleConnected ? 'Your calendar events are syncing with your workspace.' : 'Click to authorize your personal Google Calendar.'}
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              className={isGoogleConnected ? "btn-ghost btn-sm" : "btn-primary btn-sm"}
-                              style={{ fontSize: '12px', padding: '5px 12px', height: 'auto', color: isGoogleConnected ? 'var(--accent-critical)' : undefined }}
-                              onClick={async () => {
-                                if (isGoogleConnected) {
-                                  googleCalendar.actions.disconnectCalendar()
-                                  setCalendarEvents([])
-                                  setTestResults(prev => ({ ...prev, google_calendar: { ok: 'Google account disconnected.' } }))
-                                } else {
-                                  try {
-                                    await googleCalendar.actions.connectCalendar(formConfig, formCredentials)
-                                    const evts = await googleCalendar.actions.fetchUpcomingEvents(formConfig, formCredentials)
-                                    setCalendarEvents(evts)
-                                    setTestResults(prev => ({ ...prev, google_calendar: { ok: 'Google account connected successfully!' } }))
-                                  } catch (err) {
-                                    setTestResults(prev => ({ ...prev, google_calendar: { error: err.message || 'Failed to connect.' } }))
-                                  }
-                                }
-                              }}
-                            >
-                              {isGoogleConnected ? 'Disconnect' : 'Connect Account'}
-                            </button>
-                          </div>
-                        )}
-
-                        <div className="integration-fields">
-                          {integration.configFields.map(f => {
-                            const isPassword = f.type === 'password'
-                            const isShown = showSecrets[f.key]
-                            const inputType = isPassword ? (isShown ? 'text' : 'password') : 'text'
-
-                            return (
-                              <div className="field" key={f.key}>
-                                <label>{f.label}</label>
-                                <input
-                                  type={inputType}
-                                  value={formConfig[f.key] || ''}
-                                  placeholder={f.placeholder}
-                                  onChange={(e) => setFormConfig(prev => ({ ...prev, [f.key]: e.target.value }))}
-                                  disabled={!isAdmin}
-                                />
-                              </div>
-                            )
-                          })}
-                          {integration.credentialFields.map(f => {
-                            const isShown = showSecrets[f.key]
-                            const inputType = isShown ? 'text' : 'password'
-
-                            return (
-                              <div className="field" key={f.key}>
-                                <label>{f.label} <span className="integration-private-tag">(private)</span></label>
-                                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                                  <input
-                                    type={inputType}
-                                    value={formCredentials[f.key] || ''}
-                                    onChange={(e) => setFormCredentials(prev => ({ ...prev, [f.key]: e.target.value }))}
-                                    style={{ width: '100%', paddingRight: '36px' }}
-                                  />
-                                </div>
-                              </div>
-                            )
-                          })}
-                        </div>
-
-                        <div className="integration-actions-row" style={{ marginTop: '4px' }}>
-                          <button className="btn-primary btn-sm" disabled={savingId === integration.id} onClick={() => handleSave(integration)} style={{ minWidth: '80px' }}>
-                            {savingId === integration.id ? 'Saving…' : 'Save'}
-                          </button>
-                          <button className="btn-ghost btn-sm" disabled={!configured || result?.loading} onClick={() => handleTest(integration)}>
-                            {result?.loading ? 'Testing…' : 'Test'}
-                          </button>
-                        </div>
-
-                        {result?.error && <div className="form-error">{result.error}</div>}
-                        {result?.ok && <div className="form-status form-status--ok">{result.ok}</div>}
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-
-          {/* StageShow Telemetry & Webhook Delivery Stat Tile (Spans 8 Columns - Completes Row 4) */}
-          <div className="bento-tile-8 bento-card bento-card-telemetry">
+          <div className='bento-card bento-card-telemetry'>
             <div className="integration-card-top">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div className="bento-brand-icon icon-telemetry">
@@ -976,6 +985,12 @@ print(response.json())`}
                 </div>
               </div>
             </div>
+          </div>
+          </div>
+
+          {/* Right 4-Column Stack (GitHub, Slack, Vercel) */}
+          <div className="bento-tile-4" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {rightCards.map(renderIntegrationCard)}
           </div>
         </div>
       </main>

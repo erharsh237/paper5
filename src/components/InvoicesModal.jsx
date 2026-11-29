@@ -111,10 +111,17 @@ export default function InvoicesModal({ isOpen, onClose, currentPlanId, workspac
 
   // Only synthesize a fallback invoice for the workspace's actual active billing cycle
   let combinedInvoices = [...matchingStored]
-  if (combinedInvoices.length === 0 && billingCycle === initialCycle) {
-    combinedInvoices = [fallbackCurrentInvoice]
+  if (billingCycle === initialCycle) {
+    const hasActivePlanInvoice = combinedInvoices.some(i => (i.planId || '').toLowerCase() === effectivePlanId)
+    if (combinedInvoices.length === 0 || (effectivePlanId !== 'starter' && effectivePlanId !== 'free' && !hasActivePlanInvoice)) {
+      combinedInvoices = [fallbackCurrentInvoice, ...combinedInvoices]
+    }
   }
-  if (!isAnnualTab && billingCycle === initialCycle && effectivePlanId !== 'starter' && effectivePlanId !== 'free' && !combinedInvoices.some(i => i.id?.includes('STARTER'))) {
+  const hasInitialStarter = combinedInvoices.some(i => {
+    const idUp = (i.id || '').toUpperCase()
+    return idUp.includes('STARTER') || idUp.includes('FREE')
+  })
+  if (!isAnnualTab && billingCycle === initialCycle && effectivePlanId !== 'starter' && effectivePlanId !== 'free' && !hasInitialStarter) {
     combinedInvoices.push(fallbackInitialInvoice)
   }
 

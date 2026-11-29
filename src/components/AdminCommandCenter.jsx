@@ -50,6 +50,7 @@ import { useWorkspaceBento } from './WorkspaceBentoLayout'
 import PricingModal from './PricingModal'
 import { getPlanLimits, formatPlanBadge } from '../lib/plans'
 import { fetchWorkspaceOverview, getCachedWorkspaceOverview, invalidateWorkspaceOverview } from '../lib/workspaceDataCache'
+import { supabase } from '../lib/supabase'
 import './AdminCommandCenter.css'
 
 export default function AdminCommandCenter({ onSwitchToPersonal }) {
@@ -354,6 +355,78 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
+  const handleShareSprintReport = async () => {
+    try {
+      const { data: sess } = await supabase.auth.getSession()
+      const token = sess?.session?.access_token
+      if (!token || !workspaceId) return
+      const res = await fetch('/api/send-digest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ workspaceId, mode: 'share_link' })
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.reportUrl) {
+        throw new Error(json.error || 'Could not generate report link.')
+      }
+      await navigator.clipboard?.writeText(json.reportUrl).catch(() => {})
+      setActionSuccess('Live sprint report link copied to clipboard!')
+    } catch (err) {
+      setActionError(err?.message || 'Failed to generate live sprint report link.')
+    }
+  }
+
+  const handleSendDigestNow = async () => {
+    try {
+      const { data: sess } = await supabase.auth.getSession()
+      const token = sess?.session?.access_token
+      if (!token || !workspaceId) return
+      const res = await fetch('/api/send-digest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ workspaceId, postToChannels: true })
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error || 'Failed to send digest.')
+      setActionSuccess(json.emailSent ? `Shipped Digest sent to ${json.recipient}!` : 'Digest generated (check Resend/Slack config).')
+    } catch (err) {
+      setActionError(err?.message || 'Failed to send Shipped Digest.')
+    }
+  }
+
+  const handleScanBlockers = async () => {
+    try {
+      const { data: sess } = await supabase.auth.getSession()
+      const token = sess?.session?.access_token
+      if (!token || !workspaceId) return
+      const res = await fetch('/api/scan-blockers', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ workspaceId, notify: true })
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error || 'Failed to scan blockers.')
+      const total = json.summary?.totalAtRisk ?? 0
+      setActionSuccess(
+        total > 0
+          ? `Detected ${json.summary.stalledTaskCount} stalled task(s) and ${json.summary.stalledPrCount} stalled PR(s).`
+          : 'Blocker scan complete — no stalled tasks or PRs detected.'
+      )
+      fetchOverview(true)
+    } catch (err) {
+      setActionError(err?.message || 'Failed to scan for blockers.')
+    }
+  }
+
   // Computed Velocity Rate
   const completedRate = overview.overallProductivity || 0
 
@@ -510,6 +583,14 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                   aria-label={`Filter by unassigned tasks: ${overview.unassignedTasksCount || 0} unassigned`}
                 >
                   {overview.unassignedTasksCount || 0} Unassigned
+                </button>
+                <button
+                  type="button"
+                  className="bento-tag-btn is-neutral"
+                  onClick={handleScanBlockers}
+                  title="Scan active tasks & open GitHub PRs for blockers"
+                >
+                  Scan Blockers
                 </button>
               </div>
             </div>
@@ -1303,6 +1384,26 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                   <ChevronRight size={14} color="#94a3b8" />
                 </div>
               )}
+
+              <button
+                type="button"
+                className="bento-pill-action-btn"
+                onClick={handleSendDigestNow}
+                title="Send Shipped Digest Email & Slack/Discord Summary"
+              >
+                <Sparkles size={14} />
+                <span>Send Digest</span>
+              </button>
+
+              <button
+                type="button"
+                className="bento-pill-action-btn"
+                onClick={handleShareSprintReport}
+                title="Copy Shareable Live Sprint Report Link"
+              >
+                <ExternalLink size={14} />
+                <span>Share Report</span>
+              </button>
 
               <button
                 type="button"

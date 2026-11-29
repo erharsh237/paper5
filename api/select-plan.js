@@ -59,37 +59,89 @@ export default async function handler(req, res) {
     // Normalize plan tier
     const normalizedPlan = (rawPlan === 'free' ? 'starter' : (rawPlan === 'scale' ? 'pro' : rawPlan))
     const normalizedCycle = (rawCycle === 'annual' ? 'annual' : 'monthly')
+    const nowIso = new Date().toISOString()
 
-    // Update public.users via trusted service role
-    const { data: updatedUser, error: updateErr } = await supabaseAdmin
-      .from('users')
-      .update({
-        billing_plan_id: normalizedPlan,
-        billing_status: 'active',
-        billing_interval: normalizedCycle,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', callerUid)
-      .select('*')
-      .maybeSingle()
+    // 1. Update auth.users metadata (always succeeds, immune to public.users trigger issues)
+    const { data: authUserData } = await supabaseAdmin.auth.admin.getUserById(callerUid).catch(() => ({ data: null }))
+    await supabaseAdmin.auth.admin.updateUserById(callerUid, {
+      user_metadata: {
+        ...(authUserData?.user?.user_metadata || {}),
+        plan: normalizedPlan,
+        billing_cycle: normalizedCycle
+      }
+    }).catch(() => {})
 
-    if (updateErr) {
-      console.error('Plan selection update error:', updateErr)
-      return res.status(500).json({ error: sanitizeError(updateErr) })
+    // 2. Sync active plan & interval to workspaces owned by this user and append an invoice record
+    const { data: ownedWorkspaces, error: wsFetchErr } = await supabaseAdmin
+      .from('workspaces')
+      .select('id, settings')
+      .eq('created_by', callerUid)
+
+    if (wsFetchErr) {
+      console.error('Workspace fetch error:', wsFetchErr)
+      return res.status(500).json({ error: sanitizeError(wsFetchErr) })
     }
 
-    // Sync active plan to workspaces directly owned by this user
-    try {
-      await supabaseAdmin
+    const planTitle = normalizedPlan === 'pro' ? 'Pro Plan' : normalizedPlan === 'team' ? 'Team Plan' : 'Starter Plan'
+    const cycleTitle = normalizedCycle === 'annual' ? 'Annual' : 'Monthly'
+    const issueDateObj = new Date(nowIso)
+    const expiryDateObj = new Date(issueDateObj)
+    if (normalizedCycle === 'annual') {
+      expiryDateObj.setFullYear(expiryDateObj.getFullYear() + 1)
+    } else {
+      expiryDateObj.setMonth(expiryDateObj.getMonth() + 1)
+    }
+    const fmtDate = (d) => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
+
+    for (const ws of (ownedWorkspaces || [])) {
+      const existingInvoices = Array.isArray(ws.settings?.invoices) ? ws.settings.invoices : []
+      const seq = String(existingInvoices.length + 1).padStart(3, '0')
+      const newInvoice = {
+        id: `INV-${normalizedPlan.toUpperCase()}-${cycleTitle.toUpperCase()}-${issueDateObj.getFullYear()}-${seq}`,
+        date: fmtDate(issueDateObj),
+        expiryDate: fmtDate(expiryDateObj),
+        cycle: normalizedCycle === 'annual' ? 'Annual (12 Months)' : 'Monthly (1 Month)',
+        plan: `${planTitle} (${cycleTitle})`,
+        planId: normalizedPlan,
+        changeType: normalizedPlan === 'starter' ? 'Plan Change' : 'Plan Upgrade',
+        amount: '₹0',
+        status: 'Paid'
+      }
+      const { error: wsErr } = await supabaseAdmin
         .from('workspaces')
+        .update({
+          billing_plan_id: normalizedPlan,
+          billing_status: 'active',
+          billing_interval: normalizedCycle,
+          updated_at: nowIso,
+          settings: {
+            ...(ws.settings || {}),
+            billing_interval: normalizedCycle,
+            invoices: [newInvoice, ...existingInvoices].slice(0, 50)
+          }
+        })
+        .eq('id', ws.id)
+
+      if (wsErr) {
+        console.error('Workspace plan update error:', wsErr)
+        return res.status(500).json({ error: sanitizeError(wsErr) })
+      }
+    }
+
+    // 3. Best-effort sync to public.users (non-fatal if DB trigger on public.users fails)
+    let updatedUser = null
+    try {
+      const { data: uData } = await supabaseAdmin
+        .from('users')
         .update({
           billing_plan_id: normalizedPlan,
           billing_status: 'active'
         })
-        .eq('created_by', callerUid)
-    } catch (wsErr) {
-      console.warn('Workspace tier sync notice:', wsErr)
-    }
+        .eq('id', callerUid)
+        .select('*')
+        .maybeSingle()
+      updatedUser = uData || null
+    } catch (_) {}
 
     return res.status(200).json({
       success: true,

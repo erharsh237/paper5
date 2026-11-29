@@ -49,6 +49,7 @@ const WorkspacePicker = safeLazy('workspacePicker')
 const JoinWorkspace = safeLazy('join')
 const AuthAction = safeLazy('authAction')
 const ForcePasswordReset = safeLazy('forcePasswordReset')
+const SprintReport = lazy(() => import('./pages/SprintReport'))
 
 const WorkflowPage = safeLazy('workflow')
 const MyDashboard = safeLazy('myDashboard')
@@ -372,6 +373,7 @@ export default function App() {
           <Route path="/docs" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} /> : <DocsPage />} />
           <Route path="/docs/api" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} /> : <DocsPage />} />
           <Route path="/security" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} /> : <Security />} />
+          <Route path="/sprint-report" element={<SprintReport />} />
 
           {/* Workspace paths: On app.paper5.co render workspace; on paper5.co redirect to app.paper5.co */}
           {allowWorkspaceRoutes ? (

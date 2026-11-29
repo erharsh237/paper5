@@ -9,6 +9,7 @@ import { openConsentPreferences } from '../lib/privacyPrefs'
 import { prefetchRoute } from '../lib/routePrefetch'
 import { scrollToPricing } from '../lib/smoothScroll'
 import { ArrowRight, MessageSquare } from 'lucide-react'
+import { FadeUp, ScaleReveal, StaggerContainer, StaggerItem } from './MotionSystem'
 
 export default function MarketingFooter({ hideCTA = false }) {
   const [isContactOpen, setIsContactOpen] = useState(false)
@@ -67,8 +68,9 @@ export default function MarketingFooter({ hideCTA = false }) {
         </div>
       )}
 
-      <div className="footer-content">
-        <div className="footer-brand-col">
+      <StaggerContainer className="footer-content" staggerDelay={0.14}>
+        <StaggerItem className="footer-brand-col" y={40} scale={0.96}>
+          <ScaleReveal scale={0.9} y={20}>
           {isAppSubdomain ? (
             <a href={getMainUrl('/')} className="landing-brand" style={{ display: 'flex', alignItems: 'center', marginBottom: '14px', textDecoration: 'none' }}>
               <Paper5Logo size={28} style={{ marginRight: '8px' }} decorative />
@@ -80,6 +82,7 @@ export default function MarketingFooter({ hideCTA = false }) {
               <span className="nav-brand-text">PAPER5</span>
             </Link>
           )}
+          </ScaleReveal>
 
           <p className="footer-tagline">
             The operating workspace for small teams and startups. Connect your projects, tasks, documents and development in one place.
@@ -89,9 +92,9 @@ export default function MarketingFooter({ hideCTA = false }) {
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
             </a>
           </div>
-        </div>
+        </StaggerItem>
         
-        <div className="footer-links-grid">
+        <StaggerItem className="footer-links-grid" y={40} scale={0.96}>
           <div className="footer-column">
             <h3>Product</h3>
             <FooterLink to="/features">Features</FooterLink>
@@ -135,10 +138,10 @@ export default function MarketingFooter({ hideCTA = false }) {
             <FooterLink to="/security">Security &amp; Data</FooterLink>
             <button type="button" className="text-link-btn" onClick={openConsentPreferences}>Cookie Preferences</button>
           </div>
-        </div>
-      </div>
+        </StaggerItem>
+      </StaggerContainer>
       
-      <div className="footer-bottom">
+      <FadeUp className="footer-bottom" y={30}>
         <div className="footer-bottom-content">
           <div className="footer-bottom-links">
             <FooterLink to="/about">About</FooterLink>
@@ -147,7 +150,7 @@ export default function MarketingFooter({ hideCTA = false }) {
           </div>
           <span>&copy; {new Date().getFullYear()} Paper5™. The connected project workspace. All rights reserved.</span>
         </div>
-      </div>
+      </FadeUp>
       
       <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
       {isHomePage && (
