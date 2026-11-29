@@ -199,7 +199,7 @@ export default function Landing() {
   const faqs = [
     {
       question: "What is Paper5?",
-      answer: "Paper5 is a project management and team workflow platform built for small engineering teams. It unites sprint planning, single-owner deliverables, roadblock notifications, and native GitHub development into one synchronized workspace."
+      answer: "Paper5 is a zero-input sprint and client delivery platform built for software dev agencies and studios (5–30 people). It unites weekly client sprints, single-owner deliverables, automated Friday Shipped Digests, and native GitHub PR auto-sync into one workspace."
     },
     {
       question: "How does GitHub synchronization work?",
@@ -225,11 +225,11 @@ export default function Landing() {
     <MotionProvider>
     <div className="landing-page">
       <SEOHead 
-        title={isPricingRoute ? "Pricing | Paper5" : "Paper5 | Project Management Software for Small Teams & Startups"} 
+        title={isPricingRoute ? "Pricing | Paper5" : "Paper5 | Sprint & Client Delivery Workspace for Dev Agencies & Studios"} 
         description={
           isPricingRoute
-            ? "Compare Paper5 Starter, Team, and Scale plans. Free forever tier available with core sprint and team task management, single ownership accountability, and GitHub sync."
-            : "Paper5 is the connected project management software for small teams and startups. Organize daily tasks, automate sprint tracking with GitHub sync, and maintain team accountability without coordination drag."
+            ? "Compare Paper5 Starter, Team, and Agency Pro plans. Flat team pricing with GitHub PR auto-sync, automated Friday Shipped Digests, and client-facing sprint links."
+            : "Paper5 is the zero-input sprint and client delivery workspace for software dev agencies and studios (5–30 people). Auto-sync GitHub PRs, run weekly client sprints, and send automated Friday Shipped Digests."
         }
         canonicalUrl={isPricingRoute ? "https://paper5.co/pricing" : "https://paper5.co/"}
       />
@@ -752,7 +752,7 @@ export default function Landing() {
                 Up and Running in Under Two Minutes.
               </h2>
               <p className="section-description">
-                A streamlined, friction-free deployment designed for small engineering teams that prioritize shipping over tool maintenance.
+                A streamlined, friction-free deployment built for software dev agencies and studios that prioritize shipping client deliverables over tool maintenance.
               </p>
             </FadeUp>
 
@@ -867,7 +867,7 @@ export default function Landing() {
                 </h2>
               </FadeLeft>
               <FadeRight delay={0.12} className="outcome-header-desc">
-                Bring your communication, calendar, code repositories, and custom automations into one command center.
+                Bring your client communication, calendars, GitHub repositories, and automated weekly digests into one command center.
               </FadeRight>
             </div>
 
@@ -1379,7 +1379,7 @@ export default function Landing() {
               </StaggerItem>
               <StaggerItem y={45}>
                 <p className="final-cta-subheadline">
-                  Give your squad one place to organize sprints, own deliverables, and ship code without coordination drag.
+                  Give your agency one place to run weekly client sprints, auto-sync GitHub PRs, and share live progress without coordination drag.
                 </p>
               </StaggerItem>
               <StaggerItem className="final-cta-action-row" y={40} scale={0.92}>

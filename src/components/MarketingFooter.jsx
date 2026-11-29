@@ -85,7 +85,7 @@ export default function MarketingFooter({ hideCTA = false }) {
           </ScaleReveal>
 
           <p className="footer-tagline">
-            The operating workspace for small teams and startups. Connect your projects, tasks, documents and development in one place.
+            The zero-input sprint workspace for software dev agencies and studios. Connect client sprints, GitHub PRs, and automated weekly digests in one place.
           </p>
           <div className="footer-socials">
             <a href="https://x.com/paper5hq" target="_blank" rel="noreferrer" aria-label="X (formerly Twitter)">

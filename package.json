@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender-seo.mjs",
     "preview": "vite preview",
     "console": "vite owner-console --config owner-console/vite.config.js",
     "console:build": "vite build owner-console --config owner-console/vite.config.js",

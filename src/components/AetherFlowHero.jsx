@@ -253,7 +253,7 @@ export default function AetherFlowHero({
           animate="visible"
           className="aether-subtext"
         >
-          Bring your people, projects, and daily tasks together. Stay organized, work in sync, and move forward faster with Paper5.
+          Built for software dev agencies and studios (5–30 people). Auto-sync GitHub PRs, lock weekly client sprints, and send Friday Shipped Digests without status meetings.
         </motion.p>
 
         <motion.div

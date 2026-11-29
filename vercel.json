@@ -188,6 +188,21 @@
       ]
     },
     {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "app.paper5.co"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/(logo\\.png|favicon\\.svg|favicon\\.ico|og-image\\.png|dashboard-mockup\\.jpg)",
       "headers": [
         {
