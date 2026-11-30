@@ -8,29 +8,36 @@ const ALLOWED_EXACT_ORIGINS = new Set([
   'http://localhost:5174',
 ])
 
-function isAllowedOrigin(origin) {
+if (process.env.VERCEL_URL) {
+  ALLOWED_EXACT_ORIGINS.add(`https://${process.env.VERCEL_URL.trim()}`)
+}
+
+if (process.env.ALLOWED_CORS_ORIGINS) {
+  for (const raw of process.env.ALLOWED_CORS_ORIGINS.split(',')) {
+    const trimmed = raw.trim()
+    if (trimmed) ALLOWED_EXACT_ORIGINS.add(trimmed)
+  }
+}
+
+export function isAllowedOrigin(origin) {
   if (!origin || typeof origin !== 'string') return false
-  if (ALLOWED_EXACT_ORIGINS.has(origin)) return true
-  
-  // Safe localhost/loopback check with port
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true
-  
-  // Trusted Paper5 and Vercel preview environments
-  if (/^https:\/\/[a-z0-9-]+\.paper5\.(co|com)$/.test(origin)) return true
-  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin)) return true
-  
+  const trimmed = origin.trim()
+  if (ALLOWED_EXACT_ORIGINS.has(trimmed)) return true
+
+  // Allow explicit loopback dev ports only in non-production / local testing
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(trimmed)) return true
+
   return false
 }
 
 export function setCorsHeaders(req, res) {
-  const reqOrigin = req.headers?.origin || ''
+  const reqOrigin = typeof req.headers?.origin === 'string' ? req.headers.origin.trim() : ''
   const isAllowed = isAllowedOrigin(reqOrigin)
 
   if (isAllowed) {
     res.setHeader('Access-Control-Allow-Origin', reqOrigin)
     res.setHeader('Access-Control-Allow-Credentials', 'true')
   } else {
-    // Restrict to primary production domain if origin not permitted
     res.setHeader('Access-Control-Allow-Origin', 'https://paper5.co')
   }
 

@@ -497,11 +497,11 @@ export async function ensureUserRecordExists(uid, email, metadata = {}) {
   }
 }
 
-export async function createWorkspace(uid, email, name, teamSize, agileWorkflow, saveData, planId = 'pro', billingInterval = 'monthly') {
+export async function createWorkspace(uid, email, name, teamSize, agileWorkflow, saveData, planId = 'starter', billingInterval = 'monthly') {
   // 1. Pre-flight: ensure user exists in public.users to satisfy foreign key constraints
   await ensureUserRecordExists(uid, email)
 
-  const cleanPlan = (planId || 'pro').toLowerCase().trim()
+  const cleanPlan = (planId || 'starter').toLowerCase().trim()
   const effectivePlan = cleanPlan === 'scale' ? 'pro' : (cleanPlan === 'free' ? 'starter' : cleanPlan)
   const cycle = billingInterval === 'annual' ? 'annual' : 'monthly'
   const cleanWf = agileWorkflow || 'kanban'
@@ -553,90 +553,11 @@ export async function createWorkspace(uid, email, name, teamSize, agileWorkflow,
     if (apiResp.ok && (apiJson.workspaceId || apiJson.id)) {
       return apiJson.workspaceId || apiJson.id
     }
-    if (apiJson?.error) {
-      throw new Error(apiJson.error)
-    }
+    throw new Error(apiJson?.error || 'Workspace provisioning failed. Please try again.')
   } catch (apiErr) {
-    console.warn('Serverless create_workspace fallback notice:', apiErr)
-    if (apiErr.message?.includes('quota exceeded') || apiErr.message?.includes('subscription_tier')) {
-      throw apiErr
-    }
+    console.error('Serverless create_workspace failed:', apiErr)
+    throw apiErr
   }
-
-  // Legacy RPC fallback
-  const newWorkspaceId = crypto.randomUUID()
-
-  let { error } = await supabase.rpc('create_new_workspace', {
-    workspace_name: name,
-    creator_id: uid,
-    new_workspace_id: newWorkspaceId
-  })
-  
-  // 2. If foreign key constraint failed (Postgres 23503), recover via serverless admin upsert and retry once
-  if (error && (error.code === '23503' || error.message?.includes('workspaces_created_by_fkey') || error.message?.includes('not present in table "users"'))) {
-    console.warn('Foreign key violation in create_new_workspace. Syncing user record via admin API and retrying...', error)
-    await ensureUserRecordExists(uid, email, { force: true, fallbackToApi: true })
-    const retryRes = await supabase.rpc('create_new_workspace', {
-      workspace_name: name,
-      creator_id: uid,
-      new_workspace_id: newWorkspaceId
-    })
-    error = retryRes.error
-  }
-
-  if (error) {
-    console.error('RPC Error:', error)
-    throw error
-  }
-
-  // 3. Save initial workspace settings, active plan, billing interval, and initial invoice
-  try {
-    const now = new Date()
-    const issueDate = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
-    const expDate = new Date(now)
-    if (cycle === 'annual') expDate.setFullYear(expDate.getFullYear() + 1)
-    else expDate.setMonth(expDate.getMonth() + 1)
-    const expiryDate = expDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
-
-    const getPlanTitle = (id) => {
-      if (id === 'team') return 'Team Plan'
-      if (id === 'pro' || id === 'scale') return 'Pro Plan'
-      if (id === 'starter' || id === 'free') return 'Starter Plan'
-      return 'Pro Plan'
-    }
-    const planName = getPlanTitle(effectivePlan)
-
-    const initialInvoice = {
-      id: `INV-${effectivePlan.toUpperCase()}-${cycle.toUpperCase()}-${now.getFullYear()}-001`,
-      invoiceNumber: `INV-${now.getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`,
-      date: issueDate,
-      rawDate: now.toISOString(),
-      expiryDate,
-      cycle: cycle === 'annual' ? 'Annual (12 Months)' : 'Monthly (1 Month)',
-      plan: `${planName} (${cycle === 'annual' ? 'Annual' : 'Monthly'})`,
-      planId: effectivePlan,
-      changeType: (effectivePlan !== 'starter' && effectivePlan !== 'free') ? 'Subscription' : 'Initial Workspace Setup',
-      amount: '₹0',
-      status: 'Paid',
-      workspaceName: name || 'Workspace'
-    }
-
-    await updateWorkspaceSettings(newWorkspaceId, {
-      billing_plan_id: effectivePlan,
-      billing_status: 'active',
-      settings: {
-        team_size: teamSize || '2-5',
-        agile_workflow: cleanWf,
-        save_data: saveData || false,
-        billing_interval: cycle,
-        invoices: [initialInvoice]
-      }
-    })
-  } catch (settErr) {
-    console.warn('Initial workspace settings sync notice:', settErr)
-  }
-
-  return newWorkspaceId
 }
 
 /**
@@ -652,45 +573,73 @@ export async function setActiveWorkspace(targetWorkspaceId) {
 }
 
 
+const ALLOWED_CLIENT_SETTINGS_KEYS = new Set([
+  'save_data',
+  'strict_passwords',
+  'strict_auditing',
+  'team_size',
+  'agile_workflow',
+  'api_keys',
+  'description',
+  'timezone',
+  'notifications',
+  'webhook_url',
+  'github_repo'
+])
+
 export async function updateWorkspaceSettings(workspaceId, patch) {
-  const mappedPatch = {}
-  
-  if (patch.name !== undefined) mappedPatch.name = patch.name
-  if (patch.settings !== undefined) mappedPatch.settings = patch.settings
-  if (patch.billing_interval !== undefined) {
-    mappedPatch.settings = {
-      ...(mappedPatch.settings || {}),
-      billing_interval: patch.billing_interval
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+    throw new Error('Invalid workspace settings patch.')
+  }
+
+  const forbiddenTopKeys = [
+    'subscription_tier',
+    'billing_plan_id',
+    'plan',
+    'billing_status',
+    'billing_interval',
+    'billing',
+    'is_active',
+    'grandfathered_workflow',
+    'created_by',
+    'owner_id'
+  ]
+  for (const key of forbiddenTopKeys) {
+    if (Object.prototype.hasOwnProperty.call(patch, key)) {
+      throw new Error(`Forbidden workspace field in settings update: ${key}`)
     }
   }
-  if (patch.subscription_tier !== undefined) mappedPatch.subscription_tier = patch.subscription_tier
-  if (patch.billing_plan_id !== undefined) mappedPatch.billing_plan_id = patch.billing_plan_id
-  if (patch.plan !== undefined) mappedPatch.billing_plan_id = patch.plan
-  if (patch.billing_status !== undefined) mappedPatch.billing_status = patch.billing_status
-  
-  if (patch.billing !== undefined) {
-    if (patch.billing.planId !== undefined) mappedPatch.billing_plan_id = patch.billing.planId
-    if (patch.billing.status !== undefined) mappedPatch.billing_status = patch.billing.status
+
+  const mappedPatch = {}
+  if (patch.name !== undefined) {
+    mappedPatch.name = String(patch.name).trim()
   }
-  
-  try {
-    const { error } = await supabase.from('workspaces').update(mappedPatch).eq('id', workspaceId)
-    if (error) throw error
-  } catch (err) {
-    const authHeaders = await getAuthHeaders()
-    const res = await fetch('/api/workspace-members', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: authHeaders,
-      body: JSON.stringify({
-        action: 'update_workspace_settings',
-        workspaceId,
-        patch: mappedPatch
-      })
+  if (patch.settings !== undefined) {
+    if (!patch.settings || typeof patch.settings !== 'object' || Array.isArray(patch.settings)) {
+      throw new Error('Invalid nested settings object.')
+    }
+    const cleanSettings = {}
+    for (const [k, v] of Object.entries(patch.settings)) {
+      if (ALLOWED_CLIENT_SETTINGS_KEYS.has(k)) {
+        cleanSettings[k] = v
+      }
+    }
+    mappedPatch.settings = cleanSettings
+  }
+
+  const authHeaders = await getAuthHeaders()
+  const res = await fetch('/api/workspace-members', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: authHeaders,
+    body: JSON.stringify({
+      action: 'update_workspace_settings',
+      workspaceId,
+      patch: mappedPatch
     })
-    const json = await res.json()
-    if (!res.ok) throw new Error(json.error || err.message)
-  }
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(json.error || 'Failed to update workspace settings')
 }
 
 export async function removeMember(workspaceId, memberUid) {

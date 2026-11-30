@@ -60,9 +60,9 @@ export const PLANS = {
 }
 
 export function getPlanLimits(planId) {
-  if (!planId) return PLANS.pro
-  const p = String(planId).toLowerCase().trim()
-  if (p === 'starter' || p === 'free') {
+  if (!planId || typeof planId !== 'string') return PLANS.starter
+  const p = planId.toLowerCase().trim()
+  if (!p || p === 'starter' || p === 'free') {
     return PLANS.starter
   }
   if (p === 'team') {
@@ -71,7 +71,7 @@ export function getPlanLimits(planId) {
   if (p === 'pro' || p === 'scale' || p === 'enterprise') {
     return PLANS.pro
   }
-  return PLANS[p] || PLANS.pro
+  return PLANS.starter
 }
 
 export function formatPlanBadge(planId) {

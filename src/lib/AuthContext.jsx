@@ -570,18 +570,37 @@ export function AuthProvider({ children }) {
     return data
   }
 
-  const resolveEmailFromUsername = async (identifier) => {
-    if (identifier.includes('@')) return identifier
-    const { data, error } = await supabase.rpc('get_email_by_username', { uname: identifier })
-    if (error || !data) throw new Error('Username not found')
-    return data
-  }
-
   const loginWithUsernameOrEmail = async (identifier, password) => {
     setAuthError(null)
     try {
-      const email = await resolveEmailFromUsername(identifier)
-      const cleanE = email.trim().toLowerCase()
+      const trimmed = String(identifier || '').trim()
+      if (!trimmed.includes('@')) {
+        // Server-side username authentication: email is never returned to the browser
+        const resp = await fetch('/api/auth/session', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'username_login',
+            identifier: trimmed.toLowerCase(),
+            password
+          })
+        })
+        const json = await resp.json().catch(() => ({}))
+        if (!resp.ok || !json.access_token || !json.refresh_token) {
+          throw new Error(json.error || 'Invalid login credentials.')
+        }
+        const { data: sessData, error: sessErr } = await supabase.auth.setSession({
+          access_token: json.access_token,
+          refresh_token: json.refresh_token
+        })
+        if (sessErr) {
+          throw new Error('Invalid login credentials.')
+        }
+        return sessData
+      }
+
+      const cleanE = trimmed.toLowerCase()
       
       // 1. Standard sign in with Supabase Auth (hashed with bcrypt/Argon2)
       let { error, data } = await supabase.auth.signInWithPassword({ email: cleanE, password })
@@ -632,7 +651,26 @@ export function AuthProvider({ children }) {
   const sendLoginOtp = async (identifier) => {
     setAuthError(null)
     try {
-      const email = await resolveEmailFromUsername(identifier)
+      const trimmed = String(identifier || '').trim()
+      if (!trimmed.includes('@')) {
+        const resp = await fetch('/api/auth/session', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'username_otp',
+            identifier: trimmed.toLowerCase()
+          })
+        })
+        if (!resp.ok) {
+          const json = await resp.json().catch(() => ({}))
+          throw new Error(json.error || 'Failed to send login code.')
+        }
+        triggerSpamNotice()
+        return null
+      }
+
+      const email = trimmed.toLowerCase()
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: { shouldCreateUser: false }

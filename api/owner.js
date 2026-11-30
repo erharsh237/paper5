@@ -232,38 +232,14 @@ export default async function handler(req, res) {
 
   const rawUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY
-  const activeKey = serviceKey || anonKey
 
-  if (!rawUrl || !activeKey) {
-    return res.status(500).json({ error: 'Supabase configuration missing on server.' })
-  }
-
-  // Extract Bearer token if caller provided one
-  const authHeader = req.headers?.authorization || req.headers?.Authorization || ''
-  let callerToken = null
-  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
-    callerToken = authHeader.slice(7).trim()
-  }
-  if (!callerToken) {
-    const cookies = req.headers?.cookie || ''
-    const match = cookies.match(/sb_access_token=([^;]+)/)
-    if (match) callerToken = match[1]
+  if (!rawUrl || !serviceKey) {
+    return res.status(500).json({ error: 'Server configuration error: missing Supabase service role credentials.' })
   }
 
   const supabaseUrl = rawUrl.replace(/["']/g, '').trim()
-  const clientHeaders = {}
-  // If serviceKey is present, it bypasses RLS directly.
-  // If only anonKey is available (e.g. local dev), attach the caller's JWT to authenticate via RLS.
-  if (!serviceKey && callerToken) {
-    clientHeaders['Authorization'] = `Bearer ${callerToken}`
-  }
-
-  const supabaseAdmin = createClient(supabaseUrl, activeKey.replace(/["']/g, '').trim(), {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      headers: clientHeaders
-    }
+  const supabaseAdmin = createClient(supabaseUrl, serviceKey.replace(/["']/g, '').trim(), {
+    auth: { persistSession: false, autoRefreshToken: false }
   })
 
   const body = parseBody(req)

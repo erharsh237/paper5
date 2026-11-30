@@ -17,7 +17,9 @@
  *   - Path=/:      Scoped to the entire application (with Domain=.paper5.co in production)
  */
 
-import { checkRateLimit } from '../_rateLimit.js'
+import { checkRateLimit, checkDistributedRateLimit } from '../_rateLimit.js'
+import { setCorsHeaders } from '../_cors.js'
+import { checkPlatformBan } from '../_auth.js'
 import { createClient } from '@supabase/supabase-js'
 import {
   generateRegistrationOptions,
@@ -73,13 +75,34 @@ function parseCookies(cookieHeader = '') {
   )
 }
 
+function parseBody(req) {
+  if (req.body && typeof req.body === 'object') return req.body
+  if (req.body && typeof req.body === 'string') {
+    try { return JSON.parse(req.body) } catch (_) { return {} }
+  }
+  return req.body || {}
+}
+
 export default async function handler(req, res) {
+  setCorsHeaders(req, res)
+
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end()
+  }
+
   if (checkRateLimit(req, res, { max: 120, windowMs: 60000 })) return
 
   // Only accept known methods
   if (!['GET', 'POST', 'DELETE'].includes(req.method)) {
-    res.setHeader('Allow', 'GET, POST, DELETE')
+    res.setHeader('Allow', 'GET, POST, DELETE, OPTIONS')
     return res.status(405).json({ error: 'Method not allowed' })
+  }
+
+  // CSRF Defense: Block cross-site state-mutating requests
+  if (req.method === 'POST' || req.method === 'DELETE') {
+    if (req.headers?.['sec-fetch-site'] === 'cross-site') {
+      return res.status(403).json({ error: 'Cross-site request blocked by security policy.' })
+    }
   }
 
   // ── GET: hydrate session on page load ──────────────────────────────────────
@@ -113,12 +136,141 @@ export default async function handler(req, res) {
   }
 
   const domainAttr = getCookieDomainAttr(req)
-  const cookieDefaults = `HttpOnly; Secure; SameSite=Lax; Path=/${domainAttr}`
-  const clientCookieDefaults = `Secure; SameSite=Lax; Path=/${domainAttr}`
+  const { isLocal } = getWebAuthnConfig(req)
+  const secureFlag = isLocal ? '' : '; Secure'
+  const cookieDefaults = `HttpOnly${secureFlag}; SameSite=Lax; Path=/${domainAttr}`
+  const clientCookieDefaults = `SameSite=Lax${secureFlag}; Path=/${domainAttr}`
 
   // ── POST: store new session tokens, passkey WebAuthn, or 2FA state ───────
   if (req.method === 'POST') {
-    const { passkeyAction, credential, pending_2fa, email, access_token, refresh_token, expires_at } = req.body ?? {}
+    const body = parseBody(req)
+    const { action, identifier, password, passkeyAction, credential, pending_2fa, email, access_token, refresh_token, expires_at } = body
+
+    // ── Server-Side Username Login & OTP (Zero Email Enumeration) ────────────
+    if (action === 'username_login' || action === 'username_otp') {
+      const cleanUsername = typeof identifier === 'string' ? identifier.trim().toLowerCase() : ''
+      const rateLimitConfig = action === 'username_otp'
+        ? { scope: 'username_otp', identifier: cleanUsername, maxIp: 5, maxId: 3, windowMs: 60000 }
+        : { scope: 'username_login', identifier: cleanUsername, maxIp: 10, maxId: 5, windowMs: 60000 }
+
+      if (await checkDistributedRateLimit(req, res, rateLimitConfig)) return
+
+      const supabaseAdmin = getSupabaseAdmin()
+      if (!supabaseAdmin) {
+        return res.status(500).json({ error: 'Server auth configuration missing.' })
+      }
+
+      const isValidUsernameFormat = /^[a-z0-9._-]{3,64}$/.test(cleanUsername)
+
+      if (action === 'username_login') {
+        if (!isValidUsernameFormat || typeof password !== 'string' || !password) {
+          return res.status(401).json({ error: 'Invalid login credentials.' })
+        }
+
+        let resolvedEmail = null
+        try {
+          const { data: uRow } = await supabaseAdmin
+            .from('users')
+            .select('email')
+            .ilike('username', cleanUsername)
+            .maybeSingle()
+          if (uRow?.email) resolvedEmail = String(uRow.email).trim().toLowerCase()
+        } catch (_) {}
+
+        if (!resolvedEmail) {
+          try {
+            const { data: pRow } = await supabaseAdmin
+              .from('profiles')
+              .select('email')
+              .ilike('username', cleanUsername)
+              .maybeSingle()
+            if (pRow?.email) resolvedEmail = String(pRow.email).trim().toLowerCase()
+          } catch (_) {}
+        }
+
+        if (!resolvedEmail) {
+          try {
+            const { data: rpcEmail } = await supabaseAdmin.rpc('get_email_by_username', { uname: cleanUsername })
+            if (rpcEmail) resolvedEmail = String(rpcEmail).trim().toLowerCase()
+          } catch (_) {}
+        }
+
+        if (!resolvedEmail) {
+          return res.status(401).json({ error: 'Invalid login credentials.' })
+        }
+
+        const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL).replace(/["']/g, '').trim()
+        const authKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY).replace(/["']/g, '').trim()
+        const authClient = createClient(supabaseUrl, authKey, {
+          auth: { autoRefreshToken: false, persistSession: false }
+        })
+
+        const { data: signInData, error: signInErr } = await authClient.auth.signInWithPassword({
+          email: resolvedEmail,
+          password
+        })
+
+        if (signInErr || !signInData?.session?.access_token || !signInData?.session?.refresh_token) {
+          return res.status(401).json({ error: 'Invalid login credentials.' })
+        }
+
+        // Enforce platform ban list AFTER password verification to prevent username enumeration
+        const banCheck = await checkPlatformBan(req, supabaseAdmin, resolvedEmail)
+        if (banCheck.banned) {
+          return res.status(403).json({ error: banCheck.error })
+        }
+
+        const sess = signInData.session
+        const nowSec = Math.floor(Date.now() / 1000)
+        const accessMaxAge = sess.expires_at ? Math.max(60, Number(sess.expires_at) - nowSec) : 3600
+        res.setHeader('Set-Cookie', [
+          `sb_access_token=${sess.access_token}; ${cookieDefaults}; Max-Age=${accessMaxAge}`,
+          `sb_refresh_token=${sess.refresh_token}; ${cookieDefaults}; Max-Age=${REFRESH_TOKEN_MAX_AGE}`,
+          `sb_expires_at=${sess.expires_at || (nowSec + 3600)}; ${cookieDefaults}; Max-Age=${REFRESH_TOKEN_MAX_AGE}`,
+        ])
+
+        return res.status(200).json({
+          access_token: sess.access_token,
+          refresh_token: sess.refresh_token,
+          expires_at: sess.expires_at || (nowSec + 3600)
+        })
+      }
+
+      if (action === 'username_otp') {
+        if (isValidUsernameFormat) {
+          let resolvedEmail = null
+          try {
+            const { data: uRow } = await supabaseAdmin
+              .from('users')
+              .select('email')
+              .ilike('username', cleanUsername)
+              .maybeSingle()
+            if (uRow?.email) resolvedEmail = String(uRow.email).trim().toLowerCase()
+          } catch (_) {}
+
+          if (!resolvedEmail) {
+            try {
+              const { data: rpcEmail } = await supabaseAdmin.rpc('get_email_by_username', { uname: cleanUsername })
+              if (rpcEmail) resolvedEmail = String(rpcEmail).trim().toLowerCase()
+            } catch (_) {}
+          }
+
+          if (resolvedEmail) {
+            const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL).replace(/["']/g, '').trim()
+            const authKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY).replace(/["']/g, '').trim()
+            const authClient = createClient(supabaseUrl, authKey, {
+              auth: { autoRefreshToken: false, persistSession: false }
+            })
+            await authClient.auth.signInWithOtp({
+              email: resolvedEmail,
+              options: { shouldCreateUser: false }
+            }).catch(() => {})
+          }
+        }
+        // Always return generic success to prevent username enumeration
+        return res.status(200).json({ success: true })
+      }
+    }
 
     // ── Passkey WebAuthn Flows ───────────────────────────────────────────────
     if (passkeyAction) {

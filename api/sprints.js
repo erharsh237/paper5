@@ -5,6 +5,18 @@ import { verifyWorkspaceAccess } from './_auth.js'
 import { sanitizeError } from './_errors.js'
 import { logAdminAction } from './_audit.js'
 import { sanitizeText } from './_formSecurity.js'
+import { getPlanLimits } from '../src/lib/plans.js'
+import { isWorkflowUnlocked } from '../src/lib/workflows.js'
+import { resolveAuthoritativePlan, checkSprintLockAllowed, checkSprintCreateAllowed } from './_planGuards.js'
+
+async function getWorkspacePlanId(supabaseAdmin, workspaceId) {
+  const { data } = await supabaseAdmin
+    .from('workspaces')
+    .select('billing_plan_id')
+    .eq('id', workspaceId)
+    .maybeSingle()
+  return resolveAuthoritativePlan(data?.billing_plan_id)
+}
 
 function parseBody(req) {
   if (req.body && typeof req.body === 'object') return req.body
@@ -30,15 +42,13 @@ export default async function handler(req, res) {
 
   const rawUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY
-  const activeKey = serviceKey || anonKey
 
-  if (!rawUrl || !activeKey) {
-    return res.status(500).json({ error: 'Supabase credentials missing' })
+  if (!rawUrl || !serviceKey) {
+    return res.status(500).json({ error: 'Server configuration error: Supabase service credentials missing' })
   }
 
   const supabaseUrl = rawUrl.replace(/["']/g, '').trim()
-  const supabaseAdmin = createClient(supabaseUrl, activeKey.replace(/["']/g, '').trim())
+  const supabaseAdmin = createClient(supabaseUrl, serviceKey.replace(/["']/g, '').trim())
   const body = parseBody(req)
   const { action, workspaceId, id, sprintData, patch, teamId, sprintId } = body || {}
 
@@ -54,7 +64,32 @@ export default async function handler(req, res) {
   }
 
   try {
+    const workspacePlan = await getWorkspacePlanId(supabaseAdmin, workspaceId)
+
     if (action === 'create_sprint') {
+      const requestedStatus = sprintData?.status || 'active'
+      if (workspacePlan === 'starter' && requestedStatus === 'active' && !sprintData?.archived) {
+        const { count: activeSprintCount } = await supabaseAdmin
+          .from('sprints')
+          .select('id', { count: 'exact', head: true })
+          .eq('workspace_id', workspaceId)
+          .eq('status', 'active')
+          .neq('archived', true)
+
+        if (activeSprintCount !== null && activeSprintCount >= 1) {
+          return res.status(403).json({
+            error: 'Starter plan allows 1 active sprint at a time. Close or archive the active sprint, or upgrade to Team.'
+          })
+        }
+      }
+
+      const requestedWf = sprintData?.workflow_mode || sprintData?.agile_workflow
+      if (requestedWf && !isWorkflowUnlocked(requestedWf, workspacePlan)) {
+        return res.status(403).json({
+          error: `Workflow "${requestedWf}" is not permitted on the ${workspacePlan.toUpperCase()} plan.`
+        })
+      }
+
       const payload = {
         workspace_id: workspaceId,
         team_id: teamId || null,
@@ -94,6 +129,12 @@ export default async function handler(req, res) {
       }
       if (sanitizedPatch.priority && !['low', 'medium', 'high', 'critical'].includes(sanitizedPatch.priority)) {
         delete sanitizedPatch.priority
+      }
+      const patchWf = sanitizedPatch.workflow_mode || sanitizedPatch.agile_workflow
+      if (patchWf && !isWorkflowUnlocked(patchWf, workspacePlan)) {
+        return res.status(403).json({
+          error: `Workflow "${patchWf}" is not permitted on the ${workspacePlan.toUpperCase()} plan.`
+        })
       }
       const { error } = await supabaseAdmin.from('sprints').update(sanitizedPatch).eq('id', id).eq('workspace_id', workspaceId)
       if (error) throw error
@@ -203,6 +244,10 @@ export default async function handler(req, res) {
     }
 
     if (action === 'lock_sprint') {
+      const lockCheck = checkSprintLockAllowed(workspacePlan)
+      if (!lockCheck.allowed) {
+        return res.status(lockCheck.status).json({ error: lockCheck.error })
+      }
       const { error } = await supabaseAdmin.from('sprints').update({ locked: true }).eq('id', id).eq('workspace_id', workspaceId)
       if (error) throw error
 

@@ -1,7 +1,103 @@
 import { createClient } from '@supabase/supabase-js'
+import { setCorsHeaders } from './_cors.js'
 import { authenticateUser, verifyWorkspaceAccess } from './_auth.js'
 import { checkRateLimit } from './_rateLimit.js'
 import { sanitizeError } from './_errors.js'
+import { isValidEmail, sanitizeText } from './_formSecurity.js'
+
+const TRUSTED_APP_URLS = new Set([
+  'https://app.paper5.co',
+  'https://paper5.co',
+  'http://localhost:3000',
+  'http://localhost:5173'
+])
+
+export function escapeHtml(value) {
+  if (value === null || value === undefined) return ''
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export function resolveSafeAppUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return 'https://app.paper5.co'
+  try {
+    const parsed = new URL(rawUrl.trim())
+    if (TRUSTED_APP_URLS.has(parsed.origin)) {
+      return parsed.origin
+    }
+  } catch (_) {}
+  return 'https://app.paper5.co'
+}
+
+export function buildInviteEmailContent({
+  type,
+  cleanEmail,
+  toName,
+  role,
+  workspaceName,
+  workspaceId,
+  inviteId,
+  title,
+  description,
+  dueDate,
+  priority,
+  assignedBy,
+  blockerReason,
+  blockerUser,
+  appUrl
+}) {
+  const targetUrl = resolveSafeAppUrl(appUrl)
+  const safeTitle = sanitizeText(title, { maxLen: 200 })
+  const safeDesc = sanitizeText(description, { maxLen: 1000, preserveNewlines: true })
+  const safeWsName = sanitizeText(workspaceName, { maxLen: 120 })
+  const safeRole = sanitizeText(role || 'member', { maxLen: 40 })
+  const safeBlockerReason = sanitizeText(blockerReason, { maxLen: 500 })
+
+  const escTitle = escapeHtml(safeTitle || 'Untitled Task')
+  const escDesc = escapeHtml(safeDesc)
+  const escWsName = escapeHtml(safeWsName)
+  const escRole = escapeHtml(safeRole || 'member')
+  const escTargetUrl = escapeHtml(targetUrl)
+
+  if (type === 'deadline' || (safeTitle && dueDate)) {
+    const assigneeDisplayName = sanitizeText(toName || cleanEmail.split('@')[0], { maxLen: 80 })
+    const creatorName = sanitizeText(assignedBy || 'A team member', { maxLen: 80 })
+    const escCreator = escapeHtml(creatorName)
+    const taskPriority = sanitizeText(priority || 'medium', { maxLen: 20 }).toUpperCase()
+    const formattedDueDate = dueDate && !Number.isNaN(new Date(dueDate).getTime())
+      ? new Date(dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      : 'No due date'
+    const escDue = escapeHtml(formattedDueDate)
+    const escPriority = escapeHtml(taskPriority)
+
+    const subject = `📋 [Paper5] New Deadline Assigned: "${safeTitle || 'Task'}"`
+    const textBody = `New Deadline Assigned\n\nHi ${assigneeDisplayName},\n\n${creatorName} assigned you a new deadline on Paper5.\n\nTask: ${safeTitle || 'Untitled Task'}\nDue Date: ${formattedDueDate}\nPriority: ${taskPriority}\n${safeDesc ? `Details: ${safeDesc}\n` : ''}\nView task: ${targetUrl}`
+    const htmlBody = `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;background:#f8fafc;"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #e2e8f0;"><div style="display:inline-block;background:#e0e7ff;color:#4338ca;padding:4px 10px;border-radius:9999px;font-weight:700;font-size:12px;margin-bottom:12px;">TASK ASSIGNMENT</div><h2 style="font-size:18px;font-weight:800;color:#0f172a;margin:0 0 12px;">You have been assigned a new task</h2><p style="font-size:14px;color:#334155;"><strong>${escCreator}</strong> has assigned you to <strong>"${escTitle}"</strong>${escWsName ? ` in <strong>${escWsName}</strong>` : ''}.</p><div style="background:#f8fafc;border-radius:8px;padding:16px;margin:16px 0;border:1px solid #e2e8f0;"><div><strong>Task:</strong> ${escTitle}</div><div style="margin-top:8px;"><strong>Due Date:</strong> ${escDue} &bull; <strong>Priority:</strong> ${escPriority}</div>${escDesc ? `<div style="margin-top:8px;font-size:13px;color:#475569;">${escDesc}</div>` : ''}</div><a href="${escTargetUrl}" style="display:inline-block;background:#4f46e5;color:#fff!important;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:700;font-size:14px;margin-top:16px;">Open Task in Paper5 &rarr;</a></div></body></html>`
+    return { subject, textBody, htmlBody, targetUrl }
+  }
+
+  if (type === 'blocker') {
+    const reporterName = sanitizeText(blockerUser || assignedBy || 'A team member', { maxLen: 80 })
+    const escReporter = escapeHtml(reporterName)
+    const escReason = escapeHtml(safeBlockerReason || 'No details provided.')
+    const subject = `🚨 [Paper5] Blocker Flagged: "${safeTitle || 'Task'}"`
+    const textBody = `Blocker Flagged\n\n${reporterName} flagged a blocker on "${safeTitle || 'Task'}".\n\nReason: ${safeBlockerReason || 'No blocker reason provided.'}\n\nResolve or view details: ${targetUrl}`
+    const htmlBody = `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;background:#f8fafc;"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #fecaca;"><div style="display:inline-block;background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:9999px;font-weight:700;font-size:12px;margin-bottom:12px;">BLOCKER ALERT</div><h2 style="font-size:18px;font-weight:800;color:#991b1b;margin:0 0 12px;">A blocker has been reported</h2><p style="font-size:14px;color:#334155;"><strong>${escReporter}</strong> reported an obstacle on <strong>"${escTitle}"</strong>.</p><div style="background:#fff1f2;border-radius:8px;padding:16px;margin:16px 0;border:1px solid #fecdd3;"><strong style="color:#991b1b;">Blocker Reason:</strong><p style="margin:8px 0 0;font-size:14px;color:#4c0519;">${escReason}</p></div><a href="${escTargetUrl}" style="display:inline-block;background:#dc2626;color:#fff!important;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:700;font-size:14px;margin-top:16px;">View Blocker on Dashboard &rarr;</a></div></body></html>`
+    return { subject, textBody, htmlBody, targetUrl }
+  }
+
+  const expiresAtMs = Date.now() + 30 * 60 * 1000
+  const inviteLink = `${targetUrl}/join?workspace=${encodeURIComponent(workspaceId || '')}&inviteId=${encodeURIComponent(inviteId || '')}&email=${encodeURIComponent(cleanEmail)}&exp=${expiresAtMs}`
+  const escInviteLink = escapeHtml(inviteLink)
+  const subject = `You've been invited to join ${safeWsName || 'a team workspace'} on Paper5`
+  const textBody = `You've been invited to join ${safeWsName || 'a workspace'} on Paper5 as ${safeRole}.\n\nClick the link below to accept your invitation (expires in 30 minutes):\n${inviteLink}\n\nSign in to get started.`
+  const htmlBody = `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;background:#f8fafc;"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #e2e8f0;"><div style="display:inline-block;background:#e0e7ff;color:#4338ca;padding:4px 10px;border-radius:9999px;font-weight:700;font-size:12px;margin-bottom:12px;">WORKSPACE INVITATION</div><h2 style="font-size:20px;font-weight:800;color:#0f172a;margin:0 0 12px;">Join ${escWsName || 'your team'} on Paper5</h2><p style="font-size:14px;color:#475569;line-height:1.6;margin:0 0 20px;">You've been invited to collaborate in <strong>${escWsName || 'a private workspace'}</strong> as a <strong>${escRole}</strong>. This invitation link expires in 30 minutes.</p><a href="${escInviteLink}" style="display:inline-block;background:#4f46e5;color:#fff!important;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:700;font-size:14px;margin:16px 0;">Accept Invitation &rarr;</a></div></body></html>`
+  return { subject, textBody, htmlBody, targetUrl, inviteLink }
+}
 
 function parseBody(req) {
   if (req.body && typeof req.body === 'object') return req.body
@@ -12,9 +108,7 @@ function parseBody(req) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+  setCorsHeaders(req, res)
   res.setHeader('Content-Type', 'application/json')
 
   if (req.method === 'OPTIONS') {
@@ -27,16 +121,14 @@ export default async function handler(req, res) {
 
   const rawUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY
-  const activeKey = serviceKey || anonKey
 
-  if (!rawUrl || !activeKey) {
-    return res.status(500).json({ error: 'Supabase credentials missing' })
+  if (!rawUrl || !serviceKey) {
+    return res.status(500).json({ error: 'Server configuration error: Supabase service credentials missing' })
   }
 
   const supabaseUrl = rawUrl.replace(/["']/g, '').trim()
-  const supabaseAdmin = createClient(supabaseUrl, activeKey.replace(/["']/g, '').trim())
-  const hasElevatedAccess = Boolean(serviceKey)
+  const supabaseAdmin = createClient(supabaseUrl, serviceKey.replace(/["']/g, '').trim())
+  const hasElevatedAccess = true
 
   const body = parseBody(req)
   const action = req.query?.action || body.action || (req.url && req.url.includes('send-invite') ? 'send' : 'accept')
@@ -50,8 +142,8 @@ export default async function handler(req, res) {
     const { type, email, toEmail, toName, role, workspaceName, workspaceId, inviteId: sendInviteId, title, description, dueDate, priority, assignedBy, blockerReason, blockerUser, appUrl } = body
     const cleanEmail = (email || toEmail || '').trim().toLowerCase()
 
-    if (!cleanEmail) {
-      return res.status(400).json({ error: 'Missing required parameter: email' })
+    if (!cleanEmail || !isValidEmail(cleanEmail)) {
+      return res.status(400).json({ error: 'Valid email address is required' })
     }
 
     if (workspaceId) {
@@ -79,32 +171,23 @@ export default async function handler(req, res) {
     }
 
     const resendApiKey = process.env.RESEND_API_KEY || process.env.VITE_RESEND_API_KEY
-    const targetUrl = appUrl || 'https://app.paper5.co'
-
-    let subject = ''
-    let textBody = ''
-    let htmlBody = ''
-
-    if (type === 'deadline' || (title && dueDate)) {
-      const assigneeDisplayName = toName || cleanEmail.split('@')[0]
-      const creatorName = assignedBy || 'A team member'
-      const taskPriority = (priority || 'medium').toUpperCase()
-      const formattedDueDate = dueDate ? new Date(dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No due date'
-      subject = `📋 [SprintOS] New Deadline Assigned: "${title || 'Task'}"`
-      textBody = `New Deadline Assigned\n\nHi ${assigneeDisplayName},\n\n${creatorName} assigned you a new deadline on SprintOS.\n\nTask: ${title || 'Untitled Task'}\nDue Date: ${formattedDueDate}\nPriority: ${taskPriority}\n${description ? `Details: ${description}\n` : ''}\nView task: ${targetUrl}`
-      htmlBody = `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;background:#f8fafc;"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #e2e8f0;"><div style="display:inline-block;background:#e0e7ff;color:#4338ca;padding:4px 10px;border-radius:9999px;font-weight:700;font-size:12px;margin-bottom:12px;">TASK ASSIGNMENT</div><h2 style="font-size:18px;font-weight:800;color:#0f172a;margin:0 0 12px;">You have been assigned a new task</h2><p style="font-size:14px;color:#334155;"><strong>${creatorName}</strong> has assigned you to <strong>"${title || 'Untitled Task'}"</strong>${workspaceName ? ` in <strong>${workspaceName}</strong>` : ''}.</p><div style="background:#f8fafc;border-radius:8px;padding:16px;margin:16px 0;border:1px solid #e2e8f0;"><div><strong>Task:</strong> ${title || 'Untitled Task'}</div><div style="margin-top:8px;"><strong>Due Date:</strong> ${formattedDueDate} &bull; <strong>Priority:</strong> ${taskPriority}</div>${description ? `<div style="margin-top:8px;font-size:13px;color:#475569;">${description}</div>` : ''}</div><a href="${targetUrl}" style="display:inline-block;background:#4f46e5;color:#fff!important;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:700;font-size:14px;margin-top:16px;">Open Task in SprintOS &rarr;</a></div></body></html>`
-    } else if (type === 'blocker') {
-      const reporterName = blockerUser || assignedBy || 'A team member'
-      subject = `🚨 [SprintOS] Blocker Flagged: "${title || 'Task'}"`
-      textBody = `Blocker Flagged\n\n${reporterName} flagged a blocker on "${title || 'Task'}".\n\nReason: ${blockerReason || 'No blocker reason provided.'}\n\nResolve or view details: ${targetUrl}`
-      htmlBody = `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;background:#f8fafc;"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #fecaca;"><div style="display:inline-block;background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:9999px;font-weight:700;font-size:12px;margin-bottom:12px;">BLOCKER ALERT</div><h2 style="font-size:18px;font-weight:800;color:#991b1b;margin:0 0 12px;">A blocker has been reported</h2><p style="font-size:14px;color:#334155;"><strong>${reporterName}</strong> reported an obstacle on <strong>"${title || 'Untitled Task'}"</strong>.</p><div style="background:#fff1f2;border-radius:8px;padding:16px;margin:16px 0;border:1px solid #fecdd3;"><strong style="color:#991b1b;">Blocker Reason:</strong><p style="margin:8px 0 0;font-size:14px;color:#4c0519;">${blockerReason || 'No details provided.'}</p></div><a href="${targetUrl}" style="display:inline-block;background:#dc2626;color:#fff!important;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:700;font-size:14px;margin-top:16px;">View Blocker on Dashboard &rarr;</a></div></body></html>`
-    } else {
-      const expiresAtMs = Date.now() + 30 * 60 * 1000
-      const inviteLink = `${targetUrl}/join?workspace=${encodeURIComponent(workspaceId || '')}&inviteId=${encodeURIComponent(sendInviteId || req.query?.inviteId || '')}&email=${encodeURIComponent(cleanEmail)}&exp=${expiresAtMs}`
-      subject = `You've been invited to join ${workspaceName || 'a team workspace'} on Paper5`
-      textBody = `You've been invited to join ${workspaceName || 'a workspace'} on Paper5 as ${role || 'member'}.\n\nClick the link below to accept your invitation (expires in 30 minutes):\n${inviteLink}\n\nSign in to get started.`
-      htmlBody = `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;background:#f8fafc;"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #e2e8f0;"><div style="display:inline-block;background:#e0e7ff;color:#4338ca;padding:4px 10px;border-radius:9999px;font-weight:700;font-size:12px;margin-bottom:12px;">WORKSPACE INVITATION</div><h2 style="font-size:20px;font-weight:800;color:#0f172a;margin:0 0 12px;">Join ${workspaceName || 'your team'} on Paper5</h2><p style="font-size:14px;color:#475569;line-height:1.6;margin:0 0 20px;">You've been invited to collaborate in <strong>${workspaceName || 'a private workspace'}</strong> as a <strong>${role || 'member'}</strong>. This invitation link expires in 30 minutes.</p><a href="${inviteLink}" style="display:inline-block;background:#4f46e5;color:#fff!important;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:700;font-size:14px;margin:16px 0;">Accept Invitation &rarr;</a></div></body></html>`
-    }
+    const { subject, textBody, htmlBody } = buildInviteEmailContent({
+      type,
+      cleanEmail,
+      toName,
+      role,
+      workspaceName,
+      workspaceId,
+      inviteId: sendInviteId || req.query?.inviteId,
+      title,
+      description,
+      dueDate,
+      priority,
+      assignedBy,
+      blockerReason,
+      blockerUser,
+      appUrl
+    })
 
     let emailSent = false
     let resendDetails = null

@@ -208,14 +208,14 @@ export function getRecommendedWorkflow(teamSizeValue) {
 }
 
 export function getUnlockedWorkflowsForPlan(planId) {
-  const normalizedPlan = (planId || 'pro').toLowerCase()
+  const normalizedPlan = typeof planId === 'string' ? planId.toLowerCase().trim() : 'starter'
   if (normalizedPlan === 'scale' || normalizedPlan === 'pro' || normalizedPlan === 'enterprise') {
     return WORKFLOWS
   }
   if (normalizedPlan === 'team') {
     return WORKFLOWS.filter(w => w.plans.includes('team') || w.plans.includes('free') || w.plans.includes('starter'))
   }
-  // Free / Starter
+  // Free / Starter / missing / invalid
   return WORKFLOWS.filter(w => w.plans.includes('free') || w.plans.includes('starter'))
 }
 

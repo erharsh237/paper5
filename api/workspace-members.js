@@ -4,6 +4,8 @@ import { setCorsHeaders } from './_cors.js'
 import { authenticateUser, verifyWorkspaceAccess } from './_auth.js'
 import { sanitizeError } from './_errors.js'
 import { logAdminAction } from './_audit.js'
+import { isWorkflowUnlocked } from '../src/lib/workflows.js'
+import { checkWorkspaceCreationAllowed, validateWorkspaceSettingsPatch } from './_planGuards.js'
 
 function parseBody(req) {
   if (req.body && typeof req.body === 'object') return req.body
@@ -23,16 +25,13 @@ export default async function handler(req, res) {
   
   const rawUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY
-  const rawKey = serviceKey || anonKey
 
-  if (!rawUrl || !rawKey) {
-    return res.status(500).json({ error: 'Supabase credentials missing' })
+  if (!rawUrl || !serviceKey) {
+    return res.status(500).json({ error: 'Server configuration error: Supabase service credentials missing' })
   }
 
   const supabaseUrl = rawUrl.replace(/["']/g, '').trim()
-  const activeKey = rawKey.replace(/["']/g, '').trim()
-  const supabaseAdmin = createClient(supabaseUrl, activeKey)
+  const supabaseAdmin = createClient(supabaseUrl, serviceKey.replace(/["']/g, '').trim())
 
   const body = await parseBody(req)
   const action = (body.action || req.query?.action || (req.method === 'DELETE' ? 'delete_workspace' : '')).toLowerCase().trim()
@@ -132,20 +131,21 @@ export default async function handler(req, res) {
         .eq('id', uid)
         .maybeSingle()
 
-      const rawTier = (userRow?.billing_plan_id || body.planId || 'starter').toLowerCase().trim()
-      const userTier = rawTier === 'scale' ? 'pro' : (rawTier === 'free' ? 'starter' : (['starter', 'team', 'pro'].includes(rawTier) ? rawTier : 'starter'))
-      const maxWs = userTier === 'pro' ? 10 : (userTier === 'team' ? 5 : 1)
-
+      const requestedWorkflow = String(body.agileWorkflow || 'kanban').toLowerCase().trim()
       const { count: existingCount } = await supabaseAdmin
         .from('workspaces')
         .select('id', { count: 'exact', head: true })
         .eq('created_by', uid)
 
-      if (existingCount !== null && existingCount >= maxWs) {
-        return res.status(403).json({
-          error: `Workspace quota exceeded: Your ${userTier.toUpperCase()} plan allows up to ${maxWs} workspace${maxWs === 1 ? '' : 's'}.`
-        })
+      const wsGuard = checkWorkspaceCreationAllowed({
+        serverUserPlanId: userRow?.billing_plan_id,
+        existingWorkspaceCount: existingCount,
+        requestedWorkflow
+      })
+      if (!wsGuard.allowed) {
+        return res.status(wsGuard.status).json({ error: wsGuard.error })
       }
+      const userTier = wsGuard.plan
 
       const newWsId = crypto.randomUUID()
       const cleanCycle = body.billingInterval === 'annual' ? 'annual' : 'monthly'
@@ -223,7 +223,23 @@ export default async function handler(req, res) {
       return res.status(authRes.status || 401).json({ error: authRes.error })
     }
 
-    const isSelf = (targetId && targetId === authRes.user.id) || (cleanEmail && cleanEmail === authRes.user.email?.toLowerCase())
+    const authId = authRes.user.id
+    const authEmail = (authRes.user.email || '').trim().toLowerCase()
+    const idMatchesAuth = Boolean(targetId && targetId === authId)
+    const emailMatchesAuth = Boolean(cleanEmail && authEmail && cleanEmail === authEmail)
+
+    // Strict identity binding: never let a matching email override a mismatching userId (or vice versa)
+    if ((idMatchesAuth && cleanEmail && !emailMatchesAuth) || (emailMatchesAuth && targetId && !idMatchesAuth)) {
+      return res.status(403).json({
+        error: 'Conflicting identity parameters: supplied userId and email do not match the authenticated account.'
+      })
+    }
+
+    const isSelf =
+      (Boolean(targetId) ? idMatchesAuth : true) &&
+      (Boolean(cleanEmail) ? emailMatchesAuth : true) &&
+      (Boolean(targetId) || Boolean(cleanEmail))
+
     if (!isSelf) {
       if (!workspaceId) {
         return res.status(403).json({ error: 'Access denied: Workspace ID required for administrative user removal.' })
@@ -236,28 +252,33 @@ export default async function handler(req, res) {
 
     try {
       const targetUserIds = new Set()
-      if (targetId && !targetId.includes('@')) targetUserIds.add(targetId)
+      if (isSelf) {
+        // Self-deletion strictly binds to verified auth identity only
+        targetUserIds.add(authId)
+      } else {
+        if (targetId && !targetId.includes('@')) targetUserIds.add(targetId)
 
-      if (cleanEmail) {
-        try {
-          const { data: uData } = await supabaseAdmin.from('users').select('id').ilike('email', cleanEmail)
-          for (const u of (uData || [])) { if (u.id) targetUserIds.add(u.id) }
-        } catch (_) {}
-
-        try {
-          const { data: pData } = await supabaseAdmin.from('profiles').select('id').ilike('email', cleanEmail)
-          for (const p of (pData || [])) { if (p.id) targetUserIds.add(p.id) }
-        } catch (_) {}
-
-        if (serviceKey && typeof supabaseAdmin.auth?.admin?.listUsers === 'function') {
+        if (cleanEmail) {
           try {
-            const { data: authList } = await supabaseAdmin.auth.admin.listUsers()
-            for (const au of (authList?.users || [])) {
-              if (au.email?.toLowerCase() === cleanEmail) {
-                targetUserIds.add(au.id)
-              }
-            }
+            const { data: uData } = await supabaseAdmin.from('users').select('id').ilike('email', cleanEmail)
+            for (const u of (uData || [])) { if (u.id) targetUserIds.add(u.id) }
           } catch (_) {}
+
+          try {
+            const { data: pData } = await supabaseAdmin.from('profiles').select('id').ilike('email', cleanEmail)
+            for (const p of (pData || [])) { if (p.id) targetUserIds.add(p.id) }
+          } catch (_) {}
+
+          if (serviceKey && typeof supabaseAdmin.auth?.admin?.listUsers === 'function') {
+            try {
+              const { data: authList } = await supabaseAdmin.auth.admin.listUsers()
+              for (const au of (authList?.users || [])) {
+                if (au.email?.toLowerCase() === cleanEmail) {
+                  targetUserIds.add(au.id)
+                }
+              }
+            } catch (_) {}
+          }
         }
       }
 
@@ -302,22 +323,9 @@ export default async function handler(req, res) {
       }
 
       for (const wsId of ownedWorkspaceIds) {
-        try {
-          try { await supabaseAdmin.rpc('delete_workspace_completely', { target_workspace_id: wsId }) } catch (_) {}
-          await Promise.allSettled([
-            supabaseAdmin.from('invites').delete().eq('workspace_id', wsId),
-            supabaseAdmin.from('workspace_invites').delete().eq('workspace_id', wsId),
-            supabaseAdmin.from('deadlines').delete().eq('workspace_id', wsId),
-            supabaseAdmin.from('sprints').delete().eq('workspace_id', wsId),
-            supabaseAdmin.from('meetings').delete().eq('workspace_id', wsId),
-            supabaseAdmin.from('audit_logs').delete().eq('workspace_id', wsId),
-            supabaseAdmin.from('evidence').delete().eq('workspace_id', wsId),
-            supabaseAdmin.from('extra_work').delete().eq('workspace_id', wsId),
-            supabaseAdmin.from('workspace_members').delete().eq('workspace_id', wsId),
-            supabaseAdmin.from('workspaces').delete().eq('id', wsId)
-          ])
-        } catch (wsErr) {
-          console.warn('Error purging owned workspace in delete-user:', wsErr.message)
+        const { error: rpcErr } = await supabaseAdmin.rpc('delete_workspace_completely', { target_workspace_id: wsId })
+        if (rpcErr) {
+          throw new Error(rpcErr.message || 'Failed to delete owned workspace atomically')
         }
       }
 
@@ -496,30 +504,12 @@ export default async function handler(req, res) {
     }
 
     try {
-      try {
-        const { error: rpcError } = await supabaseAdmin.rpc('delete_workspace_completely', { target_workspace_id: workspaceId })
-        if (!rpcError) {
-          return res.status(200).json({ success: true, message: 'Workspace and all associated data permanently deleted.', workspaceId })
-        }
-      } catch (_) {}
+      const { error: rpcError } = await supabaseAdmin.rpc('delete_workspace_completely', { target_workspace_id: workspaceId })
+      if (rpcError) {
+        throw rpcError
+      }
 
-      // Permanent purge
-      await Promise.allSettled([
-        supabaseAdmin.from('invites').delete().eq('workspace_id', workspaceId),
-        supabaseAdmin.from('workspace_invites').delete().eq('workspace_id', workspaceId),
-        supabaseAdmin.from('deadlines').delete().eq('workspace_id', workspaceId),
-        supabaseAdmin.from('sprints').delete().eq('workspace_id', workspaceId),
-        supabaseAdmin.from('meetings').delete().eq('workspace_id', workspaceId),
-        supabaseAdmin.from('audit_logs').delete().eq('workspace_id', workspaceId),
-        supabaseAdmin.from('evidence').delete().eq('workspace_id', workspaceId),
-        supabaseAdmin.from('extra_work').delete().eq('workspace_id', workspaceId),
-        supabaseAdmin.from('workspace_members').delete().eq('workspace_id', workspaceId)
-      ])
-
-      const { error: wsDelErr } = await supabaseAdmin.from('workspaces').delete().eq('id', workspaceId)
-      if (wsDelErr) throw wsDelErr
-
-      return res.status(200).json({ success: true, message: 'Workspace permanently deleted.', workspaceId })
+      return res.status(200).json({ success: true, message: 'Workspace and all associated data permanently deleted.', workspaceId })
     } catch (wsErr) {
       console.error('Delete workspace error:', wsErr?.message || wsErr)
       return res.status(500).json({ error: sanitizeError(wsErr, 'Failed to delete workspace') })
@@ -688,7 +678,29 @@ export default async function handler(req, res) {
       }
 
       if (action === 'update_workspace_settings') {
-        const { error } = await supabaseAdmin.from('workspaces').update(patch || {}).eq('id', workspaceId)
+        const validation = validateWorkspaceSettingsPatch(patch)
+        if (!validation.valid) {
+          return res.status(validation.status || 400).json({ error: validation.error })
+        }
+
+        const updatePayload = {}
+        if (Object.prototype.hasOwnProperty.call(validation.sanitizedPatch, 'name')) {
+          updatePayload.name = validation.sanitizedPatch.name
+        }
+        if (Object.prototype.hasOwnProperty.call(validation.sanitizedPatch, 'settings')) {
+          const { data: existingWs } = await supabaseAdmin
+            .from('workspaces')
+            .select('settings')
+            .eq('id', workspaceId)
+            .maybeSingle()
+
+          updatePayload.settings = {
+            ...(existingWs?.settings && typeof existingWs.settings === 'object' ? existingWs.settings : {}),
+            ...validation.sanitizedPatch.settings
+          }
+        }
+
+        const { error } = await supabaseAdmin.from('workspaces').update(updatePayload).eq('id', workspaceId)
         if (error) throw error
 
         await logAdminAction(supabaseAdmin, {
@@ -696,7 +708,7 @@ export default async function handler(req, res) {
           actorId: authRes.user.id,
           action: 'workspace.update_settings',
           resource: 'workspaces',
-          metadata: { updatedFields: Object.keys(patch || {}) }
+          metadata: { updatedFields: Object.keys(updatePayload) }
         })
 
         return res.status(200).json({ success: true })

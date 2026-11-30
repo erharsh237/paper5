@@ -3,6 +3,7 @@ import { setCorsHeaders } from './_cors.js'
 import { authenticateUser } from './_auth.js'
 import { checkRateLimit } from './_rateLimit.js'
 import { sanitizeError } from './_errors.js'
+import { checkPaidPlanTransitionAllowed } from './_planGuards.js'
 
 function parseBody(req) {
   if (req.body && typeof req.body === 'object') return req.body
@@ -30,15 +31,13 @@ export default async function handler(req, res) {
 
   const rawUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY
-  const rawKey = serviceKey || anonKey
 
-  if (!rawUrl || !rawKey) {
-    return res.status(500).json({ error: 'Supabase credentials missing' })
+  if (!rawUrl || !serviceKey) {
+    return res.status(500).json({ error: 'Server configuration error: Supabase service credentials missing' })
   }
 
   const supabaseUrl = rawUrl.replace(/["']/g, '').trim()
-  const activeKey = rawKey.replace(/["']/g, '').trim()
+  const activeKey = serviceKey.replace(/["']/g, '').trim()
   const supabaseAdmin = createClient(supabaseUrl, activeKey)
 
   try {
@@ -60,6 +59,23 @@ export default async function handler(req, res) {
     const normalizedPlan = (rawPlan === 'free' ? 'starter' : (rawPlan === 'scale' ? 'pro' : rawPlan))
     const normalizedCycle = (rawCycle === 'annual' ? 'annual' : 'monthly')
     const nowIso = new Date().toISOString()
+
+    // Server-side entitlement check: prevent self-service paid tier escalation without verified billing
+    if (normalizedPlan !== 'starter') {
+      const { data: userRecord } = await supabaseAdmin
+        .from('users')
+        .select('billing_plan_id')
+        .eq('id', callerUid)
+        .maybeSingle()
+
+      const transition = checkPaidPlanTransitionAllowed({
+        currentServerPlanId: userRecord?.billing_plan_id,
+        requestedPlanId: normalizedPlan
+      })
+      if (!transition.allowed) {
+        return res.status(transition.status).json({ error: transition.error })
+      }
+    }
 
     // 1. Update auth.users metadata (always succeeds, immune to public.users trigger issues)
     const { data: authUserData } = await supabaseAdmin.auth.admin.getUserById(callerUid).catch(() => ({ data: null }))

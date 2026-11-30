@@ -1008,14 +1008,6 @@ export default function Settings() {
         await updateWorkspacePlan(newPlanId)
       }
 
-      await updateWorkspaceSettings(workspaceId, { 
-        plan: newPlanId,
-        billing_plan_id: newPlanId,
-        subscription_tier: newPlanId,
-        billing_interval: cycle,
-        settings: updatedSettings
-      })
-
       setIsPricingModalOpen(false)
       setAlertMessage(`Workspace plan successfully updated to ${planName}! Tax Invoice ${newInvoice.id} added to Billing History.`)
     } catch (err) {
