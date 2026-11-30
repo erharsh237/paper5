@@ -154,11 +154,36 @@ export default function SprintReport() {
           </div>
         )}
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', paddingTop: '8px', fontSize: '12px', color: '#64748b' }}>
+        <div style={{ background: '#0d111a', color: '#fff', borderRadius: '16px', padding: '20px 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px', marginTop: '4px' }}>
+          <div>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: '#fff' }}>
+              Powered by Paper5
+            </div>
+            <div style={{ fontSize: '12.5px', color: '#94a3b8', marginTop: '3px' }}>
+              Zero-input sprint tracking, GitHub PR auto-sync &amp; automated client reports for dev agencies.
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <a
+              href="https://paper5.co?utm_source=sprint_report&utm_medium=powered_by&utm_campaign=viral_report"
+              target="_blank"
+              rel="noreferrer"
+              style={{ fontSize: '12.5px', fontWeight: 600, color: '#cbd5e1', textDecoration: 'none' }}
+            >
+              paper5.co
+            </a>
+            <a
+              href="https://app.paper5.co/signup?utm_source=sprint_report&utm_medium=powered_by&utm_campaign=viral_report"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#10b981', color: '#06281e', fontWeight: 700, fontSize: '13px', padding: '10px 16px', borderRadius: '10px', textDecoration: 'none', whiteSpace: 'nowrap' }}
+            >
+              Spin up your workspace in 1 click <ArrowRight size={14} />
+            </a>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: '#64748b' }}>
           <span>Updated {new Date(generatedAt).toLocaleString()}</span>
-          <a href="https://paper5.co" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#0f172a', fontWeight: 700, textDecoration: 'none' }}>
-            Powered by Paper5 <ArrowRight size={13} />
-          </a>
+          <span>Read-only client report</span>
         </div>
       </div>
     </div>

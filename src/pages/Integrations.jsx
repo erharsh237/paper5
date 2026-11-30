@@ -439,6 +439,30 @@ export default function Integrations() {
                         Copy
                       </button>
                     </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+                      {import.meta.env.VITE_GITHUB_APP_SLUG && (
+                        <a
+                          href={`https://github.com/apps/${encodeURIComponent(import.meta.env.VITE_GITHUB_APP_SLUG)}/installations/new?state=${encodeURIComponent(workspaceId)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn-secondary"
+                          style={{ padding: '6px 10px', fontSize: '11px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                        >
+                          1-Click Install GitHub App →
+                        </a>
+                      )}
+                      {formConfig.githubOwner && formConfig.githubRepo && (
+                        <a
+                          href={`https://github.com/${encodeURIComponent(formConfig.githubOwner.trim())}/${encodeURIComponent(formConfig.githubRepo.trim())}/settings/hooks/new`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn-ghost"
+                          style={{ padding: '6px 10px', fontSize: '11px', textDecoration: 'none' }}
+                        >
+                          Open Repo Webhook Settings →
+                        </a>
+                      )}
+                    </div>
                   </div>
                 )}
 
