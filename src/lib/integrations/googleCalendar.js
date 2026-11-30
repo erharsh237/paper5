@@ -42,9 +42,13 @@ let cachedTokenExpiry = 0
 function getStoredToken() {
   if (cachedToken && Date.now() < cachedTokenExpiry) return cachedToken
   try {
-    if (typeof sessionStorage !== 'undefined') {
-      const token = sessionStorage.getItem('paper5_gcal_token')
-      const expiry = Number(sessionStorage.getItem('paper5_gcal_expiry') || 0)
+    const stores = [
+      typeof localStorage !== 'undefined' ? localStorage : null,
+      typeof sessionStorage !== 'undefined' ? sessionStorage : null
+    ].filter(Boolean)
+    for (const store of stores) {
+      const token = store.getItem('paper5_gcal_token')
+      const expiry = Number(store.getItem('paper5_gcal_expiry') || 0)
       if (token && Date.now() < expiry) {
         cachedToken = token
         cachedTokenExpiry = expiry
@@ -59,10 +63,10 @@ function storeToken(token, expiresInSeconds) {
   cachedToken = token
   cachedTokenExpiry = Date.now() + ((expiresInSeconds || 3600) - 60) * 1000
   try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem('paper5_gcal_token', token)
-      sessionStorage.setItem('paper5_gcal_expiry', String(cachedTokenExpiry))
-      sessionStorage.setItem('paper5_gcal_connected', 'true')
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('paper5_gcal_token', token)
+      localStorage.setItem('paper5_gcal_expiry', String(cachedTokenExpiry))
+      localStorage.setItem('paper5_gcal_connected', 'true')
     }
   } catch (e) {}
 }
@@ -71,6 +75,11 @@ function clearStoredToken() {
   cachedToken = null
   cachedTokenExpiry = 0
   try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem('paper5_gcal_token')
+      localStorage.removeItem('paper5_gcal_expiry')
+      localStorage.removeItem('paper5_gcal_connected')
+    }
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.removeItem('paper5_gcal_token')
       sessionStorage.removeItem('paper5_gcal_expiry')
@@ -245,7 +254,10 @@ export const googleCalendar = {
 
     wasConnected() {
       try {
-        return typeof sessionStorage !== 'undefined' && sessionStorage.getItem('paper5_gcal_connected') === 'true'
+        return (
+          (typeof localStorage !== 'undefined' && localStorage.getItem('paper5_gcal_connected') === 'true') ||
+          (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('paper5_gcal_connected') === 'true')
+        )
       } catch (e) {
         return false
       }

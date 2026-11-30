@@ -510,7 +510,7 @@ export default function Integrations() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <h3 style={{ margin: 0, fontSize: '17px' }}>1-Click API Webhook & REST Sync Studio</h3>
                     <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', background: isScalePlan ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)', color: isScalePlan ? '#10b981' : '#f59e0b', padding: '3px 10px', borderRadius: '100px' }}>
-                      {isScalePlan ? 'Scale Tier Active' : 'Scale Tier Exclusive'}
+                      {isScalePlan ? 'Pro Tier Active' : 'Pro Tier Exclusive'}
                     </span>
                   </div>
                   <p className="integration-desc" style={{ marginTop: '4px', marginBottom: 0 }}>
@@ -519,7 +519,7 @@ export default function Integrations() {
                 </div>
               </div>
               <span className={`integration-status ${isScalePlan && config.api_key ? 'integration-status--ready' : ''}`}>
-                {isScalePlan ? (config.api_key ? '● Webhook Ready' : '● Setup Key') : 'Locked (Scale Tier)'}
+                {isScalePlan ? (config.api_key ? '● Webhook Ready' : '● Setup Key') : 'Locked (Pro Tier)'}
               </span>
             </div>
 
@@ -834,7 +834,7 @@ print(response.json())`}
                       <Lock size={16} />
                     </div>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: '14px', color: '#ffffff' }}>Scale Tier Exclusive</div>
+                      <div style={{ fontWeight: 600, fontSize: '14px', color: '#ffffff' }}>Pro Tier Exclusive</div>
                       <div style={{ fontSize: '12px', color: '#94a3b8' }}>Upgrade to unlock custom automated webhook listeners and REST API keys.</div>
                     </div>
                   </div>
@@ -843,7 +843,7 @@ print(response.json())`}
                     onClick={() => setIsPricingModalOpen(true)}
                     style={{ whiteSpace: 'nowrap', padding: '8px 18px', fontSize: '13px' }}
                   >
-                    Upgrade to Scale
+                    Upgrade to Pro
                   </button>
                 </div>
               </div>

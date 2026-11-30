@@ -110,7 +110,14 @@ function cacheLegalConsent(userId, version, at) {
 
 function clearAuthStorage() {
   const preserved = {}
-  const keepKeys = ['p5_cookie_consent', 'p5_app_theme', 'p5_marketing_theme']
+  const keepKeys = [
+    'p5_cookie_consent',
+    'p5_app_theme',
+    'p5_marketing_theme',
+    'paper5_gcal_token',
+    'paper5_gcal_expiry',
+    'paper5_gcal_connected'
+  ]
   for (const k of keepKeys) {
     try { preserved[k] = localStorage.getItem(k) } catch (_) {}
   }
