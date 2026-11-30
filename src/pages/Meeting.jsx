@@ -12,6 +12,7 @@ import ConfirmModal from '../components/ui/ConfirmModal'
 import Paper5Logo from '../components/Paper5Logo'
 import { useWorkspace } from '../lib/WorkspaceContext'
 import { Plus, Edit2, Trash2, Calendar, FileText, X } from 'lucide-react'
+import posthog, { posthogEnabled } from '../lib/posthog'
 import './Dashboard.css'
 import './Meeting.css'
 
@@ -88,6 +89,11 @@ export default function Meeting() {
       setEventNotes(prev => ({ ...prev, [noteId]: newNoteObj }))
 
       await saveEventNote(workspaceId, undefined, noteId, newNoteObj, user?.email)
+      if (posthogEnabled) {
+        posthog.capture(editingNoteId ? 'meeting_note_updated' : 'meeting_note_created', {
+          has_content: Boolean(noteContent.trim()),
+        })
+      }
 
       setIsNoteModalOpen(false)
       setEditingNoteId(null)

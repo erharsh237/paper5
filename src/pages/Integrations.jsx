@@ -16,6 +16,7 @@ import AlertModal from '../components/ui/AlertModal'
 import ConfirmModal from '../components/ui/ConfirmModal'
 import PricingModal from '../components/PricingModal'
 import { getPlanLimits } from '../lib/plans'
+import posthog, { posthogEnabled } from '../lib/posthog'
 
 const BRAND_META = {
   github: {
@@ -227,6 +228,9 @@ export default function Integrations() {
         Object.keys(configPatch).length ? saveIntegrationConfig(workspaceId, configPatch) : Promise.resolve(),
         Object.keys(credPatch).length && user?.uid ? saveIntegrationCredentials(workspaceId, user.uid, credPatch) : Promise.resolve(),
       ])
+      if (posthogEnabled) {
+        posthog.capture('integration_configuration_saved', { integration: integration.id })
+      }
       setTestResults(prev => ({ ...prev, [integration.id]: { ok: 'Saved.' } }))
     } catch (err) {
       setTestResults(prev => ({ ...prev, [integration.id]: { error: 'Connection failed. Please check your credentials.' } }))
@@ -255,6 +259,9 @@ export default function Integrations() {
       } else if (integration.id === 'google_calendar') {
         await integration.actions.testConnection(formConfig, formCredentials)
         ok = 'Connected! We just added a test event to your calendar to verify.'
+      }
+      if (posthogEnabled) {
+        posthog.capture('integration_test_succeeded', { integration: integration.id })
       }
       setTestResults(prev => ({ ...prev, [integration.id]: { ok } }))
     } catch (err) {

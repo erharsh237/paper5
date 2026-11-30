@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { ensureUserRecordExists } from './workspaces'
 import { getSignupAttributionMetadata } from './attribution'
 import { triggerSpamNotice } from '../components/FloatingNotice'
+import posthog, { posthogEnabled } from './posthog'
 
 /**
  * Thin client for the /api/auth/session Vercel serverless function.
@@ -169,6 +170,13 @@ export function AuthProvider({ children }) {
       // In Supabase, the user profile is created by the Postgres trigger
       const cleanEmail = u.email ? u.email.trim().toLowerCase() : ''
       const defaultUsername = u.user_metadata?.username || (cleanEmail ? cleanEmail.split('@')[0].replace(/[^a-z0-9_]/g, '') : `user_${u.id.slice(0, 6)}`)
+
+      if (posthogEnabled) {
+        posthog.identify(u.id, {
+          email: cleanEmail,
+          username: defaultUsername,
+        })
+      }
 
       // Fast Path: Immediately unlock the app shell without waiting for background DB queries
       const { version: cachedLegalVer, at: cachedLegalAt } = getCachedLegalConsent(u.id)
@@ -363,9 +371,13 @@ export function AuthProvider({ children }) {
       // ── Sync session tokens to httpOnly cookie ────────────────────────────
       // We do this BEFORE the sameUser early-return so TOKEN_REFRESHED events
       // always persist the latest access token even when the user hasn't changed.
+      if (!sameUser && currentUserId && session?.user?.id && posthogEnabled) {
+        posthog.reset()
+      }
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
         await sessionCookieApi.set(session)
       } else if (event === 'SIGNED_OUT') {
+        if (posthogEnabled) posthog.reset()
         await sessionCookieApi.clear()
         clearAuthStorage()
       }
@@ -761,6 +773,7 @@ export function AuthProvider({ children }) {
       setUserData(null)
       setLoading(false)
       clearAuthStorage()
+      if (posthogEnabled) posthog.reset()
       try { await sessionCookieApi.clear() } catch (_) {}
       try { await supabase.auth.signOut({ scope: 'local' }) } catch (_) {}
       if (typeof window !== 'undefined' && window.location.pathname !== '/login') {

@@ -5,6 +5,7 @@ import { useWorkspace } from '../lib/WorkspaceContext'
 import { supabase } from '../lib/supabase'
 import { validateUsername, validatePassword } from '../lib/validation'
 import { listPasskeys, registerPasskey, removePasskey } from '../lib/passkeys'
+import posthog, { posthogEnabled } from '../lib/posthog'
 import './Profile.css'
 
 export default function Profile() {
@@ -87,6 +88,7 @@ export default function Profile() {
       await supabase.from('users').update({ username: cleanUsername }).eq('id', uid)
       setFullNameInput(cleanFullName)
       setUsernameInput(cleanUsername)
+      if (posthogEnabled) posthog.capture('profile_updated')
       setProfileMsg({ type: 'success', text: 'Profile details updated.' })
     } catch (err) {
       setProfileMsg({ type: 'error', text: err?.message || 'Failed to update profile.' })
@@ -116,6 +118,7 @@ export default function Profile() {
       if (pwdErr) throw pwdErr
       setNewPassword('')
       setConfirmPassword('')
+      if (posthogEnabled) posthog.capture('password_updated')
       setPasswordMsg({ type: 'success', text: 'Password updated successfully.' })
     } catch (err) {
       setPasswordMsg({ type: 'error', text: err?.message || 'Failed to update password.' })
@@ -131,6 +134,7 @@ export default function Profile() {
       await registerPasskey()
       const updated = await listPasskeys()
       setPasskeys(updated)
+      if (posthogEnabled) posthog.capture('passkey_added')
       setPasskeyMsg({
         type: 'success',
         text: 'Passkey added! You will be prompted for it when signing in.',
@@ -148,6 +152,7 @@ export default function Profile() {
     try {
       const remaining = await removePasskey(credentialId)
       setPasskeys(remaining)
+      if (posthogEnabled) posthog.capture('passkey_removed')
       setPasskeyMsg({ type: 'success', text: 'Passkey removed from your account.' })
     } catch (err) {
       setPasskeyMsg({ type: 'error', text: err?.message || 'Could not remove passkey.' })

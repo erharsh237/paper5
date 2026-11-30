@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createSprint, setActiveSprint } from '../lib/sprints'
 import { useWorkspace } from '../lib/WorkspaceContext'
+import posthog, { posthogEnabled } from '../lib/posthog'
 
 export default function NewSprintModal({ currentUser, existingCount, onClose }) {
   const { workspaceId, canAddKanbanItems } = useWorkspace();
@@ -34,6 +35,16 @@ export default function NewSprintModal({ currentUser, existingCount, onClose }) 
         endDate,
         status: activateNow ? 'active' : 'completed'
       })
+      if (posthogEnabled) {
+        posthog.capture('sprint_created', {
+          status: activateNow ? 'active' : 'completed',
+          duration_days: Math.round((new Date(endDate) - new Date(startDate)) / 86400000),
+        })
+        posthog.logger.info('sprint created', {
+          status: activateNow ? 'active' : 'completed',
+          duration_days: Math.round((new Date(endDate) - new Date(startDate)) / 86400000),
+        })
+      }
       onClose()
     } catch (err) {
       console.error(err)

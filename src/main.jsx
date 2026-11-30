@@ -9,6 +9,7 @@ import { safeRedirect } from './lib/safeRedirect.js'
 import { isLocalHost } from './lib/domain.js'
 import { isSafeUrl } from './utils/security.js'
 import { hasAnalyticsConsent } from './lib/privacyPrefs.js'
+import './lib/posthog.js'
 import './index.css'
 import './styles/editorial-theme.css'
 
