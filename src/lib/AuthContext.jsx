@@ -794,14 +794,14 @@ export function AuthProvider({ children }) {
     resendVerification,
     resetPassword,
     logout: async () => {
+      try { await sessionCookieApi.clear() } catch (_) {}
+      try { await supabase.auth.signOut({ scope: 'local' }) } catch (_) {}
+      clearAuthStorage()
       setIsPending2FA(false)
       setUser(null)
       setUserData(null)
       setLoading(false)
-      clearAuthStorage()
-      try { await sessionCookieApi.clear() } catch (_) {}
-      try { await supabase.auth.signOut({ scope: 'local' }) } catch (_) {}
-      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      if (typeof window !== 'undefined') {
         window.location.replace('/login')
       }
     }, 

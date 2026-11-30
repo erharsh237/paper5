@@ -214,11 +214,13 @@ export const googleCalendar = {
       if (!clientId) throw new Error('Google Calendar Client ID not configured.')
       const token = await ensureAccessToken(clientId, false)
       const calendarId = credentials?.googleCalendarId || 'primary'
-      const timeMin = new Date().toISOString()
-      const timeMax = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 7 days ahead
+      const startOfToday = new Date()
+      startOfToday.setHours(0, 0, 0, 0)
+      const timeMin = startOfToday.toISOString()
+      const timeMax = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() // 30 days ahead
       
       const res = await fetch(
-        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?timeMin=${timeMin}&timeMax=${timeMax}&orderBy=startTime&singleEvents=true&maxResults=10`,
+        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?timeMin=${timeMin}&timeMax=${timeMax}&orderBy=startTime&singleEvents=true&maxResults=25`,
         { headers: { Authorization: `Bearer ${token}` } }
       )
       if (!res.ok) {
