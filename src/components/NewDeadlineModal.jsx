@@ -5,6 +5,7 @@ import { PRIORITIES, EVIDENCE_TYPES } from '../lib/utils'
 import { useWorkspace } from '../lib/WorkspaceContext'
 import { subscribeSprints } from '../lib/sprints'
 import { createNotification, NOTIFICATION_TYPES } from '../lib/notifications'
+import posthog, { posthogEnabled } from '../lib/posthog'
 
 export default function NewDeadlineModal({ members, currentUser, activeSprint, sprints = [], onClose, title = 'New deadline', submitText = 'Create deadline' }) {
   const { workspaceId, canAddKanbanItems } = useWorkspace();
@@ -103,6 +104,16 @@ export default function NewDeadlineModal({ members, currentUser, activeSprint, s
         estimatedHours: estimatedHours === '' ? null : Number(estimatedHours),
         requiredEvidence: requiredEvidence.map(type => ({ type, status: 'pending' })),
       })
+      if (posthogEnabled) {
+        posthog.capture('deadline_created', {
+          priority,
+          is_assigned: !isLetUsersPick,
+          has_sprint: Boolean(selectedSprintId),
+          required_evidence_count: requiredEvidence.length,
+          has_estimate: estimatedHours !== '',
+          email_notification_requested: !isLetUsersPick && notifyEmail,
+        })
+      }
 
       // In-App Notification (Notification Bell)
       const myEmail = (currentUser?.email || '').trim().toLowerCase()

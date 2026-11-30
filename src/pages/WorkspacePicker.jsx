@@ -10,6 +10,7 @@ import ThemeToggle from '../components/ThemeToggle'
 import SEOHead from '../components/SEOHead'
 import './WorkspacePicker.css'
 import { WorkspacePickerGridSkeleton } from '../components/PageSkeleton'
+import posthog, { posthogEnabled } from '../lib/posthog'
 
 export default function WorkspacePicker() {
   const { user, userData, logout } = useAuth()
@@ -279,6 +280,18 @@ export default function WorkspacePicker() {
     try {
       const userCycle = userData?.billing_interval || 'monthly'
       const newId = await createWorkspace(userId, user.email, newName.trim(), teamSize, selectedWorkflow, saveData, userPlan, userCycle)
+      if (posthogEnabled) {
+        posthog.capture('workspace_created', {
+          workflow: selectedWorkflow,
+          team_size: teamSize,
+          plan: userPlan,
+        })
+        posthog.logger.info('workspace created', {
+          workflow: selectedWorkflow,
+          team_size: teamSize,
+          plan: userPlan,
+        })
+      }
       navigate(`/${newId}`)
     } catch (err) {
       console.error('Failed to create workspace:', err)
@@ -300,6 +313,9 @@ export default function WorkspacePicker() {
 
       // Hardened Phase 1: Call trusted server-side plan selection endpoint
       await selectPlanServerSide(planId, cycle)
+      if (posthogEnabled) {
+        posthog.capture('plan_selected', { plan: planId, billing_cycle: cycle })
+      }
       if (userData) {
         userData.billing_plan_id = planId
         userData.billingPlanId = planId
