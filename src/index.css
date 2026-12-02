@@ -53,7 +53,7 @@ html.theme-transitioning::view-transition-new(root) {
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
   mask-position: center;
-  animation: paper5-ink-reveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: paper5-ink-reveal 1.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 @keyframes paper5-ink-reveal {
@@ -62,8 +62,8 @@ html.theme-transitioning::view-transition-new(root) {
     mask-size: 0vmax 0vmax;
   }
   100% {
-    -webkit-mask-size: 420vmax 420vmax;
-    mask-size: 420vmax 420vmax;
+    -webkit-mask-size: 260vmax 260vmax;
+    mask-size: 260vmax 260vmax;
   }
 }
 
