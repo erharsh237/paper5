@@ -10,7 +10,7 @@ export default function ThemeToggle({ className = '' }) {
     <button
       type="button"
       className={`theme-toggle-switch ${isDark ? 'is-dark' : 'is-light'} ${className}`}
-      onClick={toggleTheme}
+      onClick={(e) => toggleTheme(e)}
       role="switch"
       aria-checked={isDark}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useMemo } from 'react'
+import { flushSync } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 
 export const APP_THEME_KEY = 'paper5_app_theme'
@@ -116,13 +117,46 @@ export function ThemeProvider({ children }) {
     syncThemeCookie(false, theme)
   }, [theme])
 
-  const toggleTheme = () => {
-    setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'))
+  const applyThemeWithTransition = (nextTheme, event) => {
+    const resolved = nextTheme === 'dark' ? 'dark' : 'light'
+    if (resolved === theme) return
+
+    if (typeof document === 'undefined' || typeof document.startViewTransition !== 'function') {
+      setThemeState(resolved)
+      return
+    }
+
+    const root = document.documentElement
+    const x = typeof event?.clientX === 'number' ? event.clientX : window.innerWidth / 2
+    const y = typeof event?.clientY === 'number' ? event.clientY : window.innerHeight / 2
+    root.style.setProperty('--theme-tx', `${x}px`)
+    root.style.setProperty('--theme-ty', `${y}px`)
+    root.classList.add('theme-transitioning')
+
+    try {
+      const transition = document.startViewTransition(() => {
+        flushSync(() => {
+          setThemeState(resolved)
+        })
+        root.setAttribute('data-theme', resolved)
+        document.body.setAttribute('data-theme', resolved)
+      })
+      transition.finished.finally(() => {
+        root.classList.remove('theme-transitioning')
+      })
+    } catch {
+      root.classList.remove('theme-transitioning')
+      setThemeState(resolved)
+    }
   }
 
-  const setTheme = (newTheme) => {
+  const toggleTheme = (event) => {
+    applyThemeWithTransition(theme === 'light' ? 'dark' : 'light', event)
+  }
+
+  const setTheme = (newTheme, event) => {
     if (newTheme === 'dark' || newTheme === 'light') {
-      setThemeState(newTheme)
+      applyThemeWithTransition(newTheme, event)
     }
   }
 

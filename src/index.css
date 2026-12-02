@@ -34,6 +34,39 @@ html.lenis {
   scroll-behavior: auto !important;
 }
 
+/* Ink-Splash View Transition for Theme Switching */
+html.theme-transitioning::view-transition-old(root),
+html.theme-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-transitioning::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-transitioning::view-transition-new(root) {
+  z-index: 9999;
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><defs><filter id='ink'><feTurbulence type='fractalNoise' baseFrequency='0.045' numOctaves='4' seed='7' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise' scale='38' xChannelSelector='R' yChannelSelector='G'/></filter></defs><g filter='url(%23ink)' fill='%23000'><circle cx='100' cy='100' r='54'/><circle cx='72' cy='82' r='22'/><circle cx='128' cy='76' r='20'/><circle cx='132' cy='124' r='24'/><circle cx='74' cy='126' r='18'/><circle cx='52' cy='104' r='10'/><circle cx='148' cy='98' r='11'/><circle cx='102' cy='50' r='11'/><circle cx='98' cy='150' r='12'/></g></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><defs><filter id='ink'><feTurbulence type='fractalNoise' baseFrequency='0.045' numOctaves='4' seed='7' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise' scale='38' xChannelSelector='R' yChannelSelector='G'/></filter></defs><g filter='url(%23ink)' fill='%23000'><circle cx='100' cy='100' r='54'/><circle cx='72' cy='82' r='22'/><circle cx='128' cy='76' r='20'/><circle cx='132' cy='124' r='24'/><circle cx='74' cy='126' r='18'/><circle cx='52' cy='104' r='10'/><circle cx='148' cy='98' r='11'/><circle cx='102' cy='50' r='11'/><circle cx='98' cy='150' r='12'/></g></svg>");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  animation: paper5-ink-reveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes paper5-ink-reveal {
+  0% {
+    -webkit-mask-size: 0vmax 0vmax;
+    mask-size: 0vmax 0vmax;
+  }
+  100% {
+    -webkit-mask-size: 420vmax 420vmax;
+    mask-size: 420vmax 420vmax;
+  }
+}
+
 /* Base Interactive Transitions across all elements */
 a, button, input, select, textarea, [role="button"] {
   transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
