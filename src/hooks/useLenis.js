@@ -18,45 +18,23 @@ export function useLenis() {
 
     // Initialize Lenis with buttery momentum for physical mouse wheel scrolling
     const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.075,
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 1.0,
+      wheelMultiplier: 1.2,
       touchMultiplier: 1.0,
       syncTouch: false,
       autoResize: true,
+      autoRaf: true,
     })
 
     window.__lenis = lenis
-
-    // Keep Lenis dimensions updated as dynamic DOM components and images render
-    let resizeObserver = null
-    if (typeof ResizeObserver !== 'undefined' && document.body) {
-      resizeObserver = new ResizeObserver(() => {
-        lenis.resize()
-      })
-      resizeObserver.observe(document.body)
+    if (import.meta.env.DEV) {
+      console.info('[Lenis] Smooth wheel scroll active')
     }
-
-    // Dedicated requestAnimationFrame loop to ensure 60fps/120fps buttery mouse wheel interpolation
-    let rafId = null
-    const raf = (time) => {
-      lenis.raf(time)
-      rafId = requestAnimationFrame(raf)
-    }
-    rafId = requestAnimationFrame(raf)
 
     return () => {
-      if (resizeObserver) {
-        resizeObserver.disconnect()
-        resizeObserver = null
-      }
-      if (rafId) {
-        cancelAnimationFrame(rafId)
-        rafId = null
-      }
       lenis.destroy()
       window.__lenis = null
       document.documentElement.style.scrollBehavior = ''
