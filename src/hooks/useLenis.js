@@ -18,13 +18,11 @@ export function useLenis() {
 
     // Initialize Lenis with buttery momentum for physical mouse wheel scrolling
     const lenis = new Lenis({
-      lerp: 0.09, // Buttery smooth momentum glide that removes harsh stepped wheel notches
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.065, // Smooth momentum glide that removes harsh stepped wheel notches
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 1.0,
+      wheelMultiplier: 0.95,
       touchMultiplier: 1.0,
       syncTouch: false,
       autoResize: true,
