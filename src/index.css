@@ -24,10 +24,14 @@ body {
   padding: 0;
 }
 
-/* Global Smooth Scrolling */
+/* Global Smooth Scrolling (yield to Lenis when active so CSS smooth-scroll doesn't fight raf) */
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 88px;
+}
+
+html.lenis {
+  scroll-behavior: auto !important;
 }
 
 /* Base Interactive Transitions across all elements */

@@ -20,6 +20,9 @@ export function useLenis() {
       return
     }
 
+    // Disable native CSS scroll-behavior: smooth while Lenis drives scroll via rAF
+    document.documentElement.style.scrollBehavior = 'auto'
+
     // Initialize Lenis with buttery momentum for physical mouse wheel scrolling
     const lenis = new Lenis({
       lerp: 0.09, // Buttery smooth momentum glide that removes harsh stepped wheel notches
@@ -64,6 +67,7 @@ export function useLenis() {
       }
       lenis.destroy()
       window.__lenis = null
+      document.documentElement.style.scrollBehavior = ''
     }
   }, [])
 }
