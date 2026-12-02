@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import MarketingNav from '../components/MarketingNav'
 import MarketingFooter from '../components/MarketingFooter'
 import SEOHead from '../components/SEOHead'
+import { useLenis } from '../hooks/useLenis'
 import NotFound from './NotFound'
 import './Legal.css'
 
@@ -42,6 +43,7 @@ const DOCS = {
 }
 
 export default function Legal({ defaultDocId }) {
+  useLenis()
   const { docId: paramDocId } = useParams()
   const { pathname } = useLocation()
   const resolvedId = paramDocId || defaultDocId || (pathname === '/privacy' ? 'privacy' : 'terms')
