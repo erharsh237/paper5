@@ -78,8 +78,9 @@ export default function AetherFlowHero({
       particles = []
       const dark = isDarkMode()
       const isMobile = canvas.width < 768
-      const maxCount = isMobile ? 28 : 75
-      const numberOfParticles = Math.min(maxCount, Math.max(20, Math.floor((canvas.height * canvas.width) / 14000)))
+      const maxCount = isMobile ? 28 : 110
+      const divisor = isMobile ? 14000 : 10000
+      const numberOfParticles = Math.min(maxCount, Math.max(20, Math.floor((canvas.height * canvas.width) / divisor)))
 
       for (let i = 0; i < numberOfParticles; i++) {
         const size = Math.random() * 2.2 + 1
