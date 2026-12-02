@@ -1043,7 +1043,7 @@ export default function Landing() {
                 fontWeight: 800,
                 letterSpacing: '-0.03em',
                 margin: '0 0 10px',
-                color: 'var(--text, #1C1D2B)'
+                color: 'var(--text-primary, #1C1D2B)'
               }}
             >
               Free till 31st December 2026
@@ -1051,7 +1051,7 @@ export default function Landing() {
             <p
               style={{
                 fontSize: '16px',
-                color: 'var(--muted, #6E7091)',
+                color: 'var(--text-secondary, #6E7091)',
                 margin: 0,
                 lineHeight: 1.6
               }}

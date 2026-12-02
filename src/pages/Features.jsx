@@ -91,7 +91,7 @@ export default function Features() {
             </div>
 
             <div className="workflow-columns-preview">
-              <h4 style={{ fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#000000', margin: '0 0 16px 0' }}>Dynamic Board Column Structure</h4>
+              <h4 style={{ fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-primary, #09090b)', margin: '0 0 16px 0' }}>Dynamic Board Column Structure</h4>
               <div className="cols-flow-list">
                 {selectedWorkflow.columns.map((col, idx) => (
                   <div key={col.id} className="col-flow-item">

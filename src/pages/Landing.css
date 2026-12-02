@@ -146,6 +146,22 @@
   margin-top: 2px;
 }
 
+[data-theme="dark"] .panel-title {
+  color: #f4f4f5;
+}
+
+[data-theme="dark"] .panel-desc {
+  color: #a1a1aa;
+}
+
+[data-theme="dark"] .panel-benefits-list {
+  border-top-color: #27272a;
+}
+
+[data-theme="dark"] .panel-benefit-row {
+  color: #e4e4e7;
+}
+
 /* ── Panel Visual Components ── */
 .panel-preview-visual {
   width: 100%;
