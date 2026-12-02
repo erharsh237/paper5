@@ -28,6 +28,7 @@ import ContactModal from '../components/ContactModal'
 import { getAppUrl } from '../lib/domain'
 import { trackEvent } from '../lib/metrics'
 import { smoothScrollTo, scrollToHome, scrollToPricing } from '../lib/smoothScroll'
+import { useLenis } from '../hooks/useLenis'
 import {
   MARKETING_PLANS as PLANS,
   CURRENCY_META,
@@ -65,6 +66,7 @@ import {
 import './Landing.css'
 
 export default function Landing() {
+  useLenis()
   useScrollReveal()
   const [alertMessage, setAlertMessage] = useState(null)
   const [isContactOpen, setIsContactOpen] = useState(false)
