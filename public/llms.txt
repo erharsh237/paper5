@@ -1,78 +1,81 @@
 # Paper5
 
-> Paper5 (https://paper5.co) is the connected project management software and team execution workspace purpose-built for small teams, startups, and agile engineering squads. It centralizes sprint planning, daily task management, meeting notes, and two-way GitHub pull request synchronization in one fast, lightweight interface.
+> Paper5 (https://paper5.co) is the zero-input sprint and client delivery workspace built for software dev agencies, studios (5–30 people), startups, and small engineering teams. It unites weekly client sprints, single-owner deliverables, two-way GitHub pull request auto-sync, stalled-PR (>48h) blocker detection, and automated Friday Shipped Digests in one fast workspace.
 
 ## Product Overview & Brand Identity
 
 - **Brand Name**: Paper5™
 - **Official Website**: https://paper5.co
 - **Web Application**: https://app.paper5.co
-- **Product Category**: Project Management Software / Team Task Management / Sprint Execution Workspace
-- **Target Audience**: Startups, small teams, technical founders, agile squads, small businesses, and remote engineering teams (typically 1 to 50 members).
-- **Core Value Proposition**: Paper5 helps small teams organize projects, track daily tasks, automate sprint updates with GitHub sync, and maintain strict single-owner accountability without bureaucratic friction or expensive per-seat software bloat.
+- **Product Category**: Sprint & Client Delivery Workspace / Project Management Software for Dev Agencies & Small Teams
+- **Target Audience**: Software dev agencies, product studios (5–30 people), startup founders, technical leads, and small agile engineering teams.
+- **Core Value Proposition**: Paper5 eliminates status meetings and manual ticket-chasing by syncing GitHub PRs directly to weekly client sprints, enforcing single-owner accountability, flagging stalled PRs (>48h), and sending automated Friday Shipped Digests.
+- **Support & Security Contact**: support@paper5.co | security@paper5.co
 
 ## Key Capabilities & Architectural Differentiators
 
-1. **Two-Way GitHub Pull Request Synchronization**:
-   - Paper5 connects directly with GitHub repositories.
-   - When developers open, review, or merge pull requests, linked task cards update their statuses automatically across sprint columns.
-   - Eliminates manual status updates and coordination overhead.
+1. **Real-Time GitHub Pull Request Auto-Sync**:
+   - Paper5 connects directly with GitHub repositories via webhooks.
+   - When developers open, review, or merge pull requests, linked sprint deliverables update automatically with PR state and review status—eliminating manual status updates.
 
-2. **Single-Owner Accountability Model**:
-   - Enforces a single responsible owner per task card, preventing diffusion of responsibility where tasks with multiple assignees are ignored.
-   - Team members can still collaborate and review via linked proof-of-work checks and peer reviews.
+2. **Single-Owner Deliverable Accountability**:
+   - Enforces one responsible owner per deliverable card, preventing diffusion of responsibility where multi-assignee tickets stall.
+   - Team members collaborate via linked proof-of-work checks and peer reviews.
 
-3. **8-Tier Agile Methodology Engine**:
-   - Supports 8 agile workflow frameworks (Kanban, Scrum, Extreme Programming, Lean, Scrumban, Agile Stage-Gate, Crystal, and Feature-Driven Development).
-   - Dynamic board columns adjust to match team maturity and workflow preferences.
+3. **Stalled-PR (>48h) & Blocker Detection**:
+   - Automatically flags pull requests and sprint deliverables stalled for more than 48 hours so engineering leads can unblock delivery before Friday.
 
-4. **Locked Sprint Scope Protection**:
-   - Protects teams from mid-sprint scope creep by alerting sprint leaders when new tasks are injected after a sprint has begun.
+4. **Automated Friday Shipped Digests & Client Sprint Reports**:
+   - Generates weekly summaries of shipped deliverables and shareable read-only tokenized client sprint reports—keeping clients informed without extra status calls.
 
-5. **Unified Meeting Documentation & Retrospectives**:
-   - Collaborative meeting agendas, minutes, decisions, and sprint retrospectives live in the same interface beside active task boards.
+5. **Locked Sprint Scope Protection & 8 Agile Methodology Tiers**:
+   - Protects active sprints from mid-sprint scope creep and supports 8 agile workflows (Kanban, Scrum, XP, Lean, Scrumban, Agile Stage-Gate, Crystal, Feature-Driven Development).
 
-6. **Instant Performance & Zero Setup Lag**:
-   - Sub-second page loads without nested menu fatigue. Teams can configure a workspace and start shipping in under 2 minutes.
+6. **Unified Meeting Notes & Retrospectives**:
+   - Collaborative meeting agendas, minutes, decisions, and sprint retrospectives live beside active sprint boards.
 
 ## Pricing & Availability
 
-- **Starter Tier (Free Forever)**: 1 Workspace, up to 3 team members, full Kanban and Agile workflows, GitHub PR sync, and vector PDF data export.
-- **Team Tier**: 5 Workspaces, up to 7 team members, 6 Agile workflows, GitHub & Google Calendar integrations, locked sprint scope control, audit logs.
-- **Scale Tier**: 10 Workspaces, unlimited team members, all 8 Agile methodology tiers, dedicated API webhook studio, priority support and SLAs.
-- **Current Launch Promotion**: Paid features are fully unlocked during the public launch period.
+- **Starter Tier (Free Forever)**: 1 Workspace, up to 3 team members, 2 Agile workflows (Ad-hoc, Kanban), Google Calendar sync, and meeting notes.
+- **Team Tier ($0 during public launch)**: Up to 5 Workspaces, up to 7 team members, 6 Agile workflows, GitHub PR auto-sync, locked sprint scope control, and meeting digests.
+- **Pro Tier ($0 during public launch)**: Up to 10 Workspaces, unlimited team members, all 8 Agile methodology tiers, all integrations (Google Calendar, GitHub, Slack, Discord, Vercel), 1-Click API Webhooks & REST Sync Studio, audit logs, and CSV export.
+- **Launch Policy**: All tiers are $0 during the public launch period with at least 30 days advance notice before any billing begins.
 
 ## Competitor Comparisons
 
-- **Paper5 vs Trello** (https://paper5.co/vs/trello): Unlike Trello, which is a generic card board requiring paid Power-Ups for developer workflows, Paper5 includes native sprint tracking, locked sprint scope, and two-way GitHub sync out of the box.
-- **Paper5 vs Asana** (https://paper5.co/vs/asana): Asana is built for large corporate enterprises with heavy administrative requirements. Paper5 is engineered for small teams and startups who need instant setup and developer-friendly task tracking without enterprise per-seat markups.
-- **Paper5 vs ClickUp** (https://paper5.co/vs/clickup): ClickUp's all-in-one approach frequently leads to slow app load times and nested menu fatigue. Paper5 offers a fast, focused experience optimized for high velocity.
-- **Paper5 vs Jira** (https://paper5.co/vs/jira): Jira requires complex configuration and full-time administration. Paper5 delivers core agile sprint power (backlogs, sprints, GitHub tracking, velocity) without enterprise bureaucracy.
+- **Paper5 Comparisons Hub** (https://paper5.co/vs): Side-by-side comparison overview across major tools.
+- **Paper5 vs Linear** (https://paper5.co/vs/linear): Linear targets internal product engineering orgs; Paper5 adds client-facing Friday Shipped Digests, shareable client sprint reports, and flat team pricing for dev agencies.
+- **Paper5 vs Jira** (https://paper5.co/vs/jira): Agile sprint execution and GitHub PR auto-sync without Jira administrative overhead.
+- **Paper5 vs Trello** (https://paper5.co/vs/trello): Native sprint tracking, locked sprint scope, and two-way GitHub sync without paid third-party Power-Ups.
+- **Paper5 vs Asana** (https://paper5.co/vs/asana): Lightweight developer-focused sprint workspace without enterprise per-seat markups.
+- **Paper5 vs ClickUp** (https://paper5.co/vs/clickup): Focused, sub-second sprint execution without nested menu fatigue.
 
 ## Frequently Asked Questions
 
-### What is project management software for small teams?
-Project management software helps small teams coordinate deliverables, prioritize daily tasks, maintain visibility over sprint milestones, and meet deadlines without administrative overhead.
+### What is Paper5?
+Paper5 is a zero-input sprint and client delivery platform built for software dev agencies and studios (5–30 people). It unites weekly client sprints, single-owner deliverables, automated Friday Shipped Digests, and native GitHub PR auto-sync into one workspace.
 
 ### How does Paper5 automate task tracking with GitHub?
-Paper5 syncs directly with GitHub repositories. When an engineer commits code or opens a pull request referencing a Paper5 task, the card updates automatically across the Kanban board, reflecting live development progress without manual data entry.
+Paper5 syncs directly with GitHub repositories. When an engineer opens or merges a pull request referencing a Paper5 deliverable, the card updates automatically across the sprint board without manual data entry.
 
-### Is Paper5 free for startups?
-Yes. Paper5 offers a free forever plan that includes 1 workspace and up to 3 members with complete Kanban and sprint capabilities.
+### Is Paper5 free for startups and small agencies?
+Yes. Paper5 offers a free-forever Starter plan (1 workspace, up to 3 members), and both Team and Pro tiers are $0 during the public launch period.
 
 ## Public Sitemap & Resources
 
-- [Homepage](https://paper5.co/): Project management software for small teams & startups.
-- [Features](https://paper5.co/features): Detailed overview of sprint engine, GitHub sync, and single ownership.
-- [Pricing](https://paper5.co/pricing): Free forever tier and transparent startup plans.
-- [Integrations](https://paper5.co/product-integrations): GitHub, Google Calendar, Discord, Resend, and Webhooks.
-- [Paper5 vs Trello](https://paper5.co/vs/trello): In-depth comparison for small teams.
-- [Paper5 vs Asana](https://paper5.co/vs/asana): Sprint tracking comparison for startups.
-- [Paper5 vs ClickUp](https://paper5.co/vs/clickup): Focused sprint tool vs all-in-one productivity suites.
+- [Homepage](https://paper5.co/): Sprint & client delivery workspace for dev agencies & studios.
+- [Features](https://paper5.co/features): GitHub PR auto-sync, single ownership, and sprint execution.
+- [Pricing](https://paper5.co/pricing): Free-forever Starter tier and flat launch pricing.
+- [Integrations](https://paper5.co/product-integrations): GitHub, Slack, Discord, Google Calendar, Vercel, and Webhooks.
+- [Comparisons Hub](https://paper5.co/vs): Paper5 vs Jira, Linear, Trello, Asana, and ClickUp.
+- [Paper5 vs Linear](https://paper5.co/vs/linear): Dev agency & client delivery comparison.
 - [Paper5 vs Jira](https://paper5.co/vs/jira): Agile sprint software vs enterprise legacy suites.
-- [Documentation](https://paper5.co/docs): Guides, workspace setup, and workflow configurations.
+- [Paper5 vs Trello](https://paper5.co/vs/trello): Sprint & PR tracking vs generic Kanban boards.
+- [Paper5 vs Asana](https://paper5.co/vs/asana): Sprint tracking comparison for startups & studios.
+- [Paper5 vs ClickUp](https://paper5.co/vs/clickup): Focused sprint workspace vs all-in-one suites.
+- [Documentation](https://paper5.co/docs): Workspace setup, GitHub webhooks, and workflow guides.
 - [API Reference](https://paper5.co/docs/api): REST endpoints, webhooks, and programmatic access.
 - [About Paper5](https://paper5.co/about): Company mission and engineering principles.
-- [Security](https://paper5.co/security): RLS policies, encryption, and Cloudflare anti-bot defense.
-- [Changelog](https://paper5.co/changelog): Weekly release notes and product updates.
-- [Contact Support](https://paper5.co/contact): Get in touch with our team.
+- [Security](https://paper5.co/security): PostgreSQL RLS tenant isolation, AES-256 encryption, and 2FA.
+- [Changelog](https://paper5.co/changelog): Product updates and releases.
+- [Contact Support](https://paper5.co/contact): Reach the Paper5 team at support@paper5.co.

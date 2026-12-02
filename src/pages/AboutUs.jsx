@@ -2,7 +2,7 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getAppUrl } from '../lib/domain'
 import MarketingLayout from '../components/MarketingLayout'
-import SEOHead from '../components/SEOHead'
+import SEOHead, { makeBreadcrumbJsonLd } from '../components/SEOHead'
 import { ShieldCheck, Zap, Code2, LineChart, Lock } from 'lucide-react'
 import './AboutUs.css'
 
@@ -15,6 +15,10 @@ export default function AboutUs() {
         title="About Paper5 | Our Mission" 
         description="Learn about Paper5 and our mission to build a zero-friction project workspace where small engineering teams plan sprints and ship work with clarity."
         canonicalUrl="https://paper5.co/about"
+        jsonLd={makeBreadcrumbJsonLd([
+          { name: 'Home', url: 'https://paper5.co/' },
+          { name: 'About', url: 'https://paper5.co/about' }
+        ])}
       />
 
       {/* Hero Header */}

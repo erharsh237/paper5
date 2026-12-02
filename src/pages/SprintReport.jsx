@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { CheckCircle2, Clock, AlertTriangle, GitPullRequest, ArrowRight } from 'lucide-react'
+import SEOHead from '../components/SEOHead'
 
 export default function SprintReport() {
   const [params] = useSearchParams()
@@ -36,6 +37,7 @@ export default function SprintReport() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif', color: '#64748b', fontSize: '14px' }}>
+        <SEOHead title="Sprint Report | Paper5" description="Shared client sprint report on Paper5." noIndex={true} />
         Loading live sprint report...
       </div>
     )
@@ -44,6 +46,7 @@ export default function SprintReport() {
   if (error || !report) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif', padding: '24px' }}>
+        <SEOHead title="Sprint Report | Paper5" description="Shared client sprint report on Paper5." noIndex={true} />
         <div style={{ maxWidth: '420px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '28px', textAlign: 'center' }}>
           <h2 style={{ margin: '0 0 8px', fontSize: '18px', color: '#0f172a' }}>Report Unavailable</h2>
           <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#64748b' }}>{error || 'Invalid report link.'}</p>
@@ -57,6 +60,7 @@ export default function SprintReport() {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'Inter, system-ui, sans-serif', color: '#0f172a', padding: '32px 20px 60px' }}>
+      <SEOHead title="Sprint Report | Paper5" description="Shared client sprint report on Paper5." noIndex={true} />
       <div style={{ maxWidth: '880px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
         <div style={{ background: '#0d111a', color: '#fff', borderRadius: '20px', padding: '28px 32px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' }}>
           <div>

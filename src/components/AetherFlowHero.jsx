@@ -1,6 +1,5 @@
 import React, { useRef, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowRight, Zap } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import './AetherFlowHero.css'
 
 export default function AetherFlowHero({
@@ -13,8 +12,16 @@ export default function AetherFlowHero({
     const canvas = canvasRef.current
     if (!canvas) return
 
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
     const ctx = canvas.getContext('2d')
-    let animationFrameId
+    let animationFrameId = null
+    let idleHandle = null
+    let timeoutHandle = null
+    let isVisible = true
     let particles = []
     const mouse = { x: null, y: null, radius: 200 }
 
@@ -70,7 +77,9 @@ export default function AetherFlowHero({
     function init() {
       particles = []
       const dark = isDarkMode()
-      const numberOfParticles = Math.min(110, Math.max(35, (canvas.height * canvas.width) / 10000))
+      const isMobile = canvas.width < 768
+      const maxCount = isMobile ? 28 : 75
+      const numberOfParticles = Math.min(maxCount, Math.max(20, Math.floor((canvas.height * canvas.width) / 14000)))
 
       for (let i = 0; i < numberOfParticles; i++) {
         const size = Math.random() * 2.2 + 1
@@ -132,8 +141,7 @@ export default function AetherFlowHero({
       }
     }
 
-    const animate = () => {
-      animationFrameId = requestAnimationFrame(animate)
+    const drawFrame = (shouldUpdate = true) => {
       const dark = isDarkMode()
 
       // Fill canvas background with Paper5 theme color
@@ -141,10 +149,52 @@ export default function AetherFlowHero({
       ctx.fillRect(0, 0, canvas.width, canvas.height)
 
       for (let i = 0; i < particles.length; i++) {
-        particles[i].update()
+        if (shouldUpdate) {
+          particles[i].update()
+        } else {
+          particles[i].draw()
+        }
       }
       connect()
     }
+
+    let lastFrameTime = 0
+    const frameInterval = canvas.width < 768 ? 33 : 16
+
+    const animate = (timestamp = 0) => {
+      if (!isVisible || document.hidden) {
+        animationFrameId = null
+        return
+      }
+      animationFrameId = requestAnimationFrame(animate)
+      if (timestamp - lastFrameTime < frameInterval) return
+      lastFrameTime = timestamp
+      drawFrame(true)
+    }
+
+    const startAnimation = () => {
+      if (prefersReducedMotion) {
+        drawFrame(false)
+        return
+      }
+      if (!animationFrameId) {
+        animationFrameId = requestAnimationFrame(animate)
+      }
+    }
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = entries[0]?.isIntersecting ?? true
+              if (isVisible && !prefersReducedMotion && !animationFrameId) {
+                animationFrameId = requestAnimationFrame(animate)
+              }
+            },
+            { threshold: 0.05 }
+          )
+        : null
+    if (observer) observer.observe(canvas)
 
     const handleMouseMove = (event) => {
       mouse.x = event.clientX
@@ -173,8 +223,12 @@ export default function AetherFlowHero({
     window.addEventListener('touchmove', handleTouchMove, { passive: true })
     window.addEventListener('touchend', handleTouchEnd)
 
-    init()
-    animate()
+    // Defer particle loop start until after initial hero paint/hydration
+    if (typeof window.requestIdleCallback === 'function') {
+      idleHandle = window.requestIdleCallback(startAnimation, { timeout: 250 })
+    } else {
+      timeoutHandle = window.setTimeout(startAnimation, 80)
+    }
 
     return () => {
       window.removeEventListener('resize', resizeCanvas)
@@ -182,87 +236,44 @@ export default function AetherFlowHero({
       window.removeEventListener('mouseout', handleMouseOut)
       window.removeEventListener('touchmove', handleTouchMove)
       window.removeEventListener('touchend', handleTouchEnd)
-      cancelAnimationFrame(animationFrameId)
+      if (observer) observer.disconnect()
+      if (idleHandle && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleHandle)
+      }
+      if (timeoutHandle) window.clearTimeout(timeoutHandle)
+      if (animationFrameId) cancelAnimationFrame(animationFrameId)
     }
   }, [])
-
-  const wordVariants = {
-    hidden: {
-      opacity: 0,
-      y: 24,
-      filter: 'blur(6px)',
-      scale: 0.95,
-    },
-    visible: (customDelay) => ({
-      opacity: 1,
-      y: 0,
-      filter: 'blur(0px)',
-      scale: 1,
-      transition: {
-        duration: 0.65,
-        delay: customDelay,
-        ease: [0.16, 1, 0.3, 1],
-      },
-    }),
-  }
-
-  const fadeUpVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: (i) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        delay: i * 0.18 + 0.3,
-        duration: 0.75,
-        ease: [0.16, 1, 0.3, 1],
-      },
-    }),
-  }
 
   return (
     <section id="hero" className="aether-hero-container hero-section">
       {/* Interactive Canvas Background */}
       <canvas ref={canvasRef} className="aether-canvas" />
 
-      {/* Foreground Content */}
+      {/* Foreground Content — immediately visible for instant LCP */}
       <div className="aether-content">
-        <h1 
-          className="aether-headline" 
-          aria-label="Your team. Your work. One place to make it happen."
+        <h1
+          className="aether-headline"
+          aria-label="Zero-input sprint workspace. Built for dev agencies."
         >
           <span className="aether-headline-row1">
-            <motion.span custom={0.12} variants={wordVariants} initial="hidden" animate="visible" className="aether-word">Your</motion.span>{' '}
-            <motion.span custom={0.22} variants={wordVariants} initial="hidden" animate="visible" className="aether-word">team.</motion.span>{' '}
-            <motion.span custom={0.34} variants={wordVariants} initial="hidden" animate="visible" className="aether-word">Your</motion.span>{' '}
-            <motion.span custom={0.44} variants={wordVariants} initial="hidden" animate="visible" className="aether-word">work.</motion.span>
+            <span className="aether-word">Zero-input</span>{' '}
+            <span className="aether-word">sprint</span>{' '}
+            <span className="aether-word">workspace.</span>
           </span>
           <span className="aether-headline-row2">
-            <motion.span custom={0.58} variants={wordVariants} initial="hidden" animate="visible" className="aether-word">One</motion.span>{' '}
-            <motion.span custom={0.68} variants={wordVariants} initial="hidden" animate="visible" className="aether-word">place</motion.span>{' '}
-            <motion.span custom={0.78} variants={wordVariants} initial="hidden" animate="visible" className="aether-word">to</motion.span>{' '}
-            <motion.span custom={0.88} variants={wordVariants} initial="hidden" animate="visible" className="aether-word">make</motion.span>{' '}
-            <motion.span custom={0.98} variants={wordVariants} initial="hidden" animate="visible" className="aether-word">it</motion.span>{' '}
-            <motion.span custom={1.08} variants={wordVariants} initial="hidden" animate="visible" className="aether-word">happen.</motion.span>
+            <span className="aether-word">Built</span>{' '}
+            <span className="aether-word">for</span>{' '}
+            <span className="aether-word">dev</span>{' '}
+            <span className="aether-word">agencies.</span>
           </span>
         </h1>
 
-        <motion.p
-          custom={2}
-          variants={fadeUpVariants}
-          initial="hidden"
-          animate="visible"
-          className="aether-subtext"
-        >
+        <p className="aether-subtext">
           Built for software dev agencies and studios (5–30 people). Auto-sync GitHub PRs, lock weekly client sprints, and send Friday Shipped Digests without status meetings.
-        </motion.p>
+        </p>
 
-        <motion.div
-          custom={3}
-          variants={fadeUpVariants}
-          initial="hidden"
-          animate="visible"
-          className="aether-cta-row"
-        >
+        <div className="aether-cta-row">
           <button
             className="aether-btn-primary"
             onClick={onGetStarted}
@@ -277,19 +288,13 @@ export default function AetherFlowHero({
           >
             <span>Explore Platform</span>
           </a>
-        </motion.div>
+        </div>
 
-        <motion.div
-          custom={3.5}
-          variants={fadeUpVariants}
-          initial="hidden"
-          animate="visible"
-          className="aether-hero-trust-badges"
-        >
+        <div className="aether-hero-trust-badges">
           <span>Free during launch</span>
           <span className="dot-sep" aria-hidden="true">•</span>
           <span>No credit card required</span>
-        </motion.div>
+        </div>
       </div>
     </section>
   )

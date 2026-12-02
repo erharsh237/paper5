@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useLocation, Link } from 'react-router-dom'; import MarketingLayout from '../components/MarketingLayout'
-import SEOHead from '../components/SEOHead'
+import SEOHead, { makeBreadcrumbJsonLd } from '../components/SEOHead'
 import { Search, Terminal, BookOpen, Key, Layers, GitPullRequest, FileText, Check, Copy, UserCheck, ShieldCheck, Lock } from 'lucide-react'
 import './DocsPage.css'
 
@@ -36,13 +36,27 @@ export default function DocsPage() {
         title={isApiRoute ? "API Reference & Webhooks | Paper5" : "Documentation | Paper5"}
         description={isApiRoute ? "Developer reference for Paper5 REST API endpoints and 1-click webhooks to automate task updates, sprint milestones, and CI verification events." : "Official Paper5 documentation covering workspace setup, Kanban and Scrum workflows, single-owner task tracking, integrations, and full data export."}
         canonicalUrl={isApiRoute ? "https://paper5.co/docs/api" : "https://paper5.co/docs"}
+        jsonLd={makeBreadcrumbJsonLd(
+          isApiRoute
+            ? [
+                { name: 'Home', url: 'https://paper5.co/' },
+                { name: 'Documentation', url: 'https://paper5.co/docs' },
+                { name: 'API Reference', url: 'https://paper5.co/docs/api' }
+              ]
+            : [
+                { name: 'Home', url: 'https://paper5.co/' },
+                { name: 'Documentation', url: 'https://paper5.co/docs' }
+              ]
+        )}
       />
 
       <div className="docs-page-wrap">
         {/* Header Hero */}
         <header className="docs-hero">
           <div className="docs-hero-inner">
-            <h1 className="docs-title">Paper5 Developer Documentation</h1>
+            <h1 className="docs-title">
+              {isApiRoute ? 'Paper5 API Reference & Webhooks' : 'Paper5 Developer Documentation'}
+            </h1>
             <p className="docs-subtitle">
               Everything you need to set up Agile workflows, integrate developer tools, and connect with 1-Click REST API webhooks.
             </p>

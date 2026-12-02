@@ -42,8 +42,8 @@ const COMPARISONS_DATA = {
         answer: 'Paper5 eliminates the need for messy third-party Power-Ups by offering native sprint planning, two-way GitHub synchronization, and locked sprint scope out of the box, whereas Trello is a generic card board that requires multiple extensions to support agile development workflows.'
       },
       {
-        question: 'Can I migrate my tasks from Trello to Paper5?',
-        answer: 'Yes. Paper5 allows small teams to import their existing task backlogs, project boards, and sprint cards easily using CSV and JSON exports.'
+        question: 'How fast can a team switch from Trello to Paper5?',
+        answer: 'You can set up a Paper5 workspace, invite your team, and connect your GitHub repository in under 2 minutes—then start tracking your active sprint immediately without configuring third-party Power-Ups.'
       },
       {
         question: 'Is Paper5 more expensive than Trello?',
@@ -181,6 +181,48 @@ const COMPARISONS_DATA = {
         answer: 'Yes. Paper5 has a free forever plan that includes 1 workspace and up to 3 team members, whereas Jira charges per user once free tier thresholds or advanced features are needed.'
       }
     ]
+  },
+  linear: {
+    competitor: 'Linear',
+    slug: 'linear',
+    title: 'Paper5 vs Linear: Client Delivery & Sprint Workspace for Dev Agencies (2026)',
+    metaDescription: 'Compare Paper5 vs Linear for software dev agencies and 5–30 person studios. See how Paper5 adds automated Friday Shipped Digests, client sprint reports, and flat team pricing.',
+    h1: 'Paper5 vs Linear: Which Sprint Workspace Fits Software Dev Agencies Best?',
+    quickAnswer: 'Linear is built for internal product engineering teams managing issue backlogs. Paper5 is built for software dev agencies, studios, and small teams that need GitHub PR auto-sync plus client-facing delivery visibility—including locked weekly sprint scope, stalled-PR alerts, and automated Friday Shipped Digests.',
+    competitorTagline: 'Issue tracker for internal product engineering teams',
+    paper5Tagline: 'Zero-input sprint & client delivery workspace for dev agencies',
+    matrix: [
+      { feature: 'Primary Audience', paper5: 'Dev Agencies, Studios & Small Teams (5–30)', competitor: 'Internal Product Engineering Teams' },
+      { feature: 'Automated Friday Shipped Digests', paper5: 'Native Weekly Client & Team Digest Emails', competitor: 'Not Built-In' },
+      { feature: 'Shareable Client Sprint Reports', paper5: 'One-Click Read-Only Tokenized Reports', competitor: 'Requires External Reporting / Guest Seats' },
+      { feature: 'Two-Way GitHub PR Sync', paper5: 'Native PR State Machine & Stalled-PR (>48h) Alerts', competitor: 'Native GitHub PR Sync' },
+      { feature: 'Task Accountability', paper5: 'Strict Single-Owner Per Deliverable', competitor: 'Single Assignee' },
+      { feature: 'Locked Sprint Scope', paper5: 'Built-In Mid-Sprint Scope Protection', competitor: 'Cycle Scope Tracking' },
+      { feature: 'Pricing Model', paper5: 'Flat Team Tiers (Free Launch Access)', competitor: 'Per-User Monthly Seat Pricing' }
+    ],
+    whenToChooseCompetitor: [
+      'You are an internal SaaS engineering org with no external client sprint reporting.',
+      'Your workflow is centered on deep multi-team product roadmaps and triage queues.'
+    ],
+    whenToChoosePaper5: [
+      'You run a software dev agency or studio shipping weekly sprints for clients.',
+      'You want automated Friday Shipped Digests and shareable sprint reports without status meetings.',
+      'You prefer flat team pricing over per-seat SaaS markups as your studio grows.'
+    ],
+    faqs: [
+      {
+        question: 'How is Paper5 different from Linear for dev agencies?',
+        answer: 'While Linear focuses on internal issue tracking for product teams, Paper5 combines GitHub PR auto-sync with agency-specific delivery workflows like locked client sprint boundaries, stalled-PR alerts, and automated Friday Shipped Digests.'
+      },
+      {
+        question: 'Does Paper5 charge per seat like Linear?',
+        answer: 'No. Paper5 uses flat team tiers (Starter, Team, and Pro) rather than per-seat pricing, and all tiers are $0 during the public launch.'
+      },
+      {
+        question: 'Can clients view sprint progress in Paper5 without creating an account?',
+        answer: 'Yes. Paper5 generates automated Friday Shipped Digests and tokenized read-only sprint reports so clients see shipped work without cluttering your workspace.'
+      }
+    ]
   }
 }
 
@@ -189,7 +231,73 @@ export default function ComparisonPage() {
   const navigate = useNavigate()
   const [openFaq, setOpenFaq] = useState(null)
 
-  const currentToolKey = (tool || 'trello').toLowerCase()
+  if (!tool) {
+    const hubJsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      '@id': 'https://paper5.co/vs#breadcrumbs',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://paper5.co/' },
+        { '@type': 'ListItem', position: 2, name: 'Comparisons', item: 'https://paper5.co/vs' }
+      ]
+    }
+    return (
+      <MarketingLayout>
+        <SEOHead
+          title="Paper5 Comparisons | Jira, Linear, Trello, Asana & ClickUp"
+          description="Compare Paper5 against Jira, Linear, Trello, Asana, and ClickUp for software dev agencies, startups, and small engineering teams."
+          canonicalUrl="https://paper5.co/vs"
+          jsonLd={hubJsonLd}
+        />
+        <div className="comparison-page-container">
+          <nav className="comparison-breadcrumbs" aria-label="Breadcrumb">
+            <Link to="/">Home</Link>
+            <span className="breadcrumb-separator">/</span>
+            <span className="breadcrumb-current">Comparisons</span>
+          </nav>
+          <header className="comparison-hero" style={{ marginBottom: '40px' }}>
+            <h1 className="comparison-h1">How Paper5 Compares to Traditional Project Tools</h1>
+            <p className="comparison-subtitle" style={{ maxWidth: '720px', margin: '12px auto 0' }}>
+              See why software dev agencies and 5–30 person engineering teams switch from legacy issue trackers and generic Kanban boards to Paper5.
+            </p>
+          </header>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px', marginBottom: '64px' }}>
+            {Object.values(COMPARISONS_DATA).map((item) => (
+              <Link
+                key={item.slug}
+                to={`/vs/${item.slug}`}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  padding: '24px',
+                  borderRadius: '16px',
+                  border: '1px solid var(--border-subtle, #e4e4e7)',
+                  background: 'var(--bg-primary, #ffffff)',
+                  textDecoration: 'none',
+                  color: 'inherit'
+                }}
+              >
+                <div>
+                  <h2 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '0 0 8px' }}>
+                    Paper5 vs {item.competitor}
+                  </h2>
+                  <p style={{ fontSize: '0.92rem', lineHeight: 1.55, color: 'var(--text-secondary, #52525b)', margin: '0 0 16px' }}>
+                    {item.competitorTagline}
+                  </p>
+                </div>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13.5px', fontWeight: 700, color: '#4f46e5' }}>
+                  Read comparison <ArrowRight size={15} />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </MarketingLayout>
+    )
+  }
+
+  const currentToolKey = tool.toLowerCase()
   const data = COMPARISONS_DATA[currentToolKey] || COMPARISONS_DATA.trello
 
   const toggleFaq = (index) => {
@@ -214,7 +322,7 @@ export default function ComparisonPage() {
             '@type': 'ListItem',
             'position': 2,
             'name': 'Comparisons',
-            'item': 'https://paper5.co/vs/trello'
+            'item': 'https://paper5.co/vs'
           },
           {
             '@type': 'ListItem',
@@ -253,7 +361,7 @@ export default function ComparisonPage() {
         <nav className="comparison-breadcrumbs" aria-label="Breadcrumb">
           <Link to="/">Home</Link>
           <span className="breadcrumb-separator">/</span>
-          <span>Comparisons</span>
+          <Link to="/vs">Comparisons</Link>
           <span className="breadcrumb-separator">/</span>
           <span className="breadcrumb-current">Paper5 vs {data.competitor}</span>
         </nav>

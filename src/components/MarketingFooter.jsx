@@ -121,6 +121,7 @@ export default function MarketingFooter({ hideCTA = false }) {
             <FooterLink to="/vs/asana">Paper5 vs Asana</FooterLink>
             <FooterLink to="/vs/clickup">Paper5 vs ClickUp</FooterLink>
             <FooterLink to="/vs/jira">Paper5 vs Jira</FooterLink>
+            <FooterLink to="/vs/linear">Paper5 vs Linear</FooterLink>
           </div>
           <div className="footer-column">
             <h3>Company</h3>

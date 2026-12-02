@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import MarketingLayout from '../components/MarketingLayout'
-import SEOHead from '../components/SEOHead'
+import SEOHead, { makeBreadcrumbJsonLd } from '../components/SEOHead'
 import Turnstile from '../components/Turnstile'
 import { Mail, Clock, ShieldCheck, MessageSquare, Send, CheckCircle2, ArrowRight } from 'lucide-react'
 import { useSubmitRateLimit } from '../hooks/useSubmitRateLimit'
@@ -101,6 +101,10 @@ export default function Contact() {
         title="Contact Us & Team Support | Paper5"
         description="Get in touch with Paper5. Reach out for sales inquiries, technical support, enterprise security disclosures, or product feedback."
         canonicalUrl="https://paper5.co/contact"
+        jsonLd={makeBreadcrumbJsonLd([
+          { name: 'Home', url: 'https://paper5.co/' },
+          { name: 'Contact', url: 'https://paper5.co/contact' }
+        ])}
       />
 
       <div className="contact-page">

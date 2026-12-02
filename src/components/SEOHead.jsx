@@ -4,6 +4,19 @@ const DEFAULT_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, 
 const DEFAULT_OG_IMAGE = 'https://paper5.co/og-image.png'
 const DEFAULT_OG_IMAGE_ALT = 'Paper5 share banner reading Connected Project Workspace for Small Teams'
 
+export function makeBreadcrumbJsonLd(items = []) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: item.url
+    }))
+  }
+}
+
 /**
  * Dynamic SEO Head Manager component
  * Dynamically updates page title, meta description, robots directive, canonical URL, and OpenGraph/Twitter tags per page.

@@ -28,6 +28,18 @@
 
   <!-- High-Intent Competitor Comparison Clusters -->
   <url>
+    <loc>https://paper5.co/vs</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://paper5.co/vs/linear</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://paper5.co/vs/trello</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>

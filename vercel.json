@@ -1,5 +1,7 @@
 {
   "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
   "redirects": [
     {
       "source": "/:path*",
@@ -112,7 +114,7 @@
       "destination": "/api/workspace-members?action=ensure_user"
     },
     {
-      "source": "/(pricing|features|about|about-us|vs|vs/:tool|contact|product-integrations|changelog|docs|docs/api|security|legal|legal/terms|legal/privacy|legal/dpa|legal/subprocessors|terms|privacy|dpa|subprocessors|thank-you|error|500|404|login|signup|forgot-password|verify|join|workspace|auth/action|reset-password|sprint-report)",
+      "source": "/(about-us|vs/:tool|legal|legal/privacy|terms|dpa|subprocessors|thank-you|error|500|404|login|signup|forgot-password|verify|join|workspace|auth/action|reset-password|sprint-report)",
       "destination": "/index.html"
     },
     {
@@ -136,7 +138,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/((?!api/|assets/|logo\\.png|og-image\\.png|favicon\\.ico|favicon\\.svg|dashboard-mockup\\.jpg|product-film\\.html|sprintos_dashboard\\.html|llms\\.txt|robots\\.txt|sitemap\\.xml|\\.well-known(?:/.*)?|\\.dev\\.vars|wrangler\\.(?:toml|json|jsonc)|vercel\\.json|\\.vercel(?:/.*)?|\\.env(?:\\..*)?|\\.git(?:/.*)?).*)",
+      "source": "/((?!api/|assets/|logo\\.png|og-image\\.png|favicon\\.ico|favicon\\.svg|dashboard-mockup\\.jpg|llms\\.txt|robots\\.txt|sitemap\\.xml|\\.well-known(?:/.*)?|\\.dev\\.vars|wrangler\\.(?:toml|json|jsonc)|vercel\\.json|\\.vercel(?:/.*)?|\\.env(?:\\..*)?|\\.git(?:/.*)?).*)",
       "destination": "/api/public?action=not-found"
     }
   ],
@@ -195,6 +197,15 @@
           "value": "app.paper5.co"
         }
       ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/sprint-report(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

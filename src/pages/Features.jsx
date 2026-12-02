@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import MarketingLayout from '../components/MarketingLayout'
-import SEOHead from '../components/SEOHead'
+import SEOHead, { makeBreadcrumbJsonLd } from '../components/SEOHead'
 import { WORKFLOWS } from '../lib/workflows'
 import { Code2, GitPullRequest, FileText, ShieldCheck, ChevronRight, Check } from 'lucide-react'
 import './Features.css'
@@ -18,6 +18,10 @@ export default function Features() {
         title="Features: Team Task Management & Sprint Tracking | Paper5"
         description="Explore Paper5 project management software features: team task management, agile sprint tracking, single-owner accountability, GitHub PR automation, and meeting docs."
         canonicalUrl="https://paper5.co/features"
+        jsonLd={makeBreadcrumbJsonLd([
+          { name: 'Home', url: 'https://paper5.co/' },
+          { name: 'Features', url: 'https://paper5.co/features' }
+        ])}
       />
 
       {/* Hero Header */}

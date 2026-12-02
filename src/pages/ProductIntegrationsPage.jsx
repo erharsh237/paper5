@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getAppUrl } from '../lib/domain'
 import MarketingLayout from '../components/MarketingLayout'
-import SEOHead from '../components/SEOHead'
+import SEOHead, { makeBreadcrumbJsonLd } from '../components/SEOHead'
 import { Zap, FolderGit2, Rocket, MessageSquare, Megaphone, Calendar } from 'lucide-react'
 import './ProductIntegrationsPage.css'
 
@@ -25,6 +25,10 @@ export default function ProductIntegrationsPage() {
         title="Integrations: Connect GitHub, Google Calendar & Developer Stack | Paper5" 
         description="Integrate Paper5 project management software with GitHub, Google Calendar, Discord, and REST API webhooks for automated task and sprint workflows."
         canonicalUrl="https://paper5.co/product-integrations"
+        jsonLd={makeBreadcrumbJsonLd([
+          { name: 'Home', url: 'https://paper5.co/' },
+          { name: 'Integrations', url: 'https://paper5.co/product-integrations' }
+        ])}
       />
 
       {/* Hero Header */}

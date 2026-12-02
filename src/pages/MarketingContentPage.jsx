@@ -1,6 +1,6 @@
 import React from 'react'
 import MarketingLayout from '../components/MarketingLayout'
-import SEOHead from '../components/SEOHead'
+import SEOHead, { makeBreadcrumbJsonLd } from '../components/SEOHead'
 import './MarketingContentPage.css'
 
 export default function MarketingContentPage({ title, description, canonicalPath, lastUpdated, children }) {
@@ -14,6 +14,10 @@ export default function MarketingContentPage({ title, description, canonicalPath
         title={`${title} | Paper5`} 
         description={description || `Read official ${title} updates for the Paper5 connected project management and team accountability workspace.`}
         canonicalUrl={canonical}
+        jsonLd={makeBreadcrumbJsonLd([
+          { name: 'Home', url: 'https://paper5.co/' },
+          { name: title, url: canonical }
+        ])}
       />
       <div className="marketing-content-page">
         <header className="content-page-header">

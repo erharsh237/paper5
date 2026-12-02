@@ -5,12 +5,14 @@
 User-agent: *
 Allow: /
 Allow: /features
-Allow: /integrations
+Allow: /product-integrations
 Allow: /docs
 Allow: /pricing
 Allow: /about
+Allow: /security
+Allow: /changelog
 Allow: /contact
-Allow: /terms
+Allow: /legal/
 Allow: /privacy
 Allow: /vs/
 Allow: /assets/
@@ -36,6 +38,7 @@ Disallow: /thank-you
 Disallow: /error
 Disallow: /login
 Disallow: /signup
+Disallow: /sprint-report
 
 # AI Search Engine Crawlers (Permitted for real-time citations & search indexes)
 User-agent: OAI-SearchBot
@@ -45,6 +48,7 @@ Disallow: /workspace/
 Disallow: /auth/
 Disallow: /login
 Disallow: /signup
+Disallow: /sprint-report
 
 User-agent: PerplexityBot
 Allow: /
@@ -53,6 +57,7 @@ Disallow: /workspace/
 Disallow: /auth/
 Disallow: /login
 Disallow: /signup
+Disallow: /sprint-report
 
 User-agent: ClaudeBot
 Allow: /
@@ -61,6 +66,7 @@ Disallow: /workspace/
 Disallow: /auth/
 Disallow: /login
 Disallow: /signup
+Disallow: /sprint-report
 
 User-agent: Googlebot
 Allow: /
@@ -69,6 +75,7 @@ Disallow: /workspace/
 Disallow: /auth/
 Disallow: /login
 Disallow: /signup
+Disallow: /sprint-report
 
 User-agent: Bingbot
 Allow: /
@@ -77,6 +84,7 @@ Disallow: /workspace/
 Disallow: /auth/
 Disallow: /login
 Disallow: /signup
+Disallow: /sprint-report
 
 # Generative AI Model Training Crawlers (Distinguished from search indexing)
 User-agent: GPTBot
@@ -86,6 +94,7 @@ Disallow: /workspace/
 Disallow: /auth/
 Disallow: /login
 Disallow: /signup
+Disallow: /sprint-report
 
 User-agent: CCBot
 Allow: /
@@ -94,6 +103,7 @@ Disallow: /workspace/
 Disallow: /auth/
 Disallow: /login
 Disallow: /signup
+Disallow: /sprint-report
 
 # XML Sitemap
 Sitemap: https://paper5.co/sitemap.xml

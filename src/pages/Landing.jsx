@@ -28,6 +28,12 @@ import ContactModal from '../components/ContactModal'
 import { getAppUrl } from '../lib/domain'
 import { trackEvent } from '../lib/metrics'
 import { smoothScrollTo, scrollToHome, scrollToPricing } from '../lib/smoothScroll'
+import {
+  MARKETING_PLANS as PLANS,
+  CURRENCY_META,
+  CURRENCY_STORAGE_KEY,
+  detectDefaultCurrency
+} from '../lib/marketingPricing'
 import { 
   ArrowRight, 
   Check, 
@@ -58,67 +64,6 @@ import {
 } from 'lucide-react'
 import './Landing.css'
 
-// ============================================================================
-// PRICING CONFIGURATION
-// ============================================================================
-const PLANS = {
-  starter: {
-    id: 'starter',
-    name: 'Starter',
-    target: 'For solo developers and small squads establishing initial sprint cadence.',
-    futurePrice: null,
-    period: 'Free forever plan',
-    launchPrice: '₹0',
-    popular: false,
-    ctaText: 'Start for Free',
-    features: [
-      '1 Active Workspace',
-      'Up to 3 squad members',
-      '2 Agile Workflows (Ad-hoc, Kanban)',
-      'Google Calendar Sync & Meeting Notes',
-      'Personal focus dashboard & Sprint tracking',
-      'Community developer support'
-    ]
-  },
-  team: {
-    id: 'team',
-    name: 'Team',
-    target: 'For growing product squads that need clear ownership, risk radar, and automated sync.',
-    futurePrice: '₹200',
-    period: '/ month after launch',
-    launchPrice: '₹0',
-    popular: true,
-    ctaText: 'Claim Team Access',
-    features: [
-      'Everything in Starter, plus:',
-      'Up to 5 workspaces and 7 squad members',
-      '6 Agile Workflows (Kanban, Scrum, XP, Lean, Scrumban)',
-      'Google Calendar & GitHub PR Sync',
-      'Locked sprint boundary control & peer verification',
-      'Connected meeting decisions & sync digests'
-    ]
-  },
-  scale: {
-    id: 'scale',
-    name: 'Pro',
-    target: 'For multi-squad teams requiring custom methodologies, audit reporting, and API access.',
-    futurePrice: '₹500',
-    period: '/ month after launch',
-    launchPrice: '₹0',
-    popular: false,
-    ctaText: 'Claim Pro Access',
-    features: [
-      'Everything in Team, plus:',
-      'Up to 10 workspaces & unlimited squad members',
-      'All 8 Agile Workflows (Spotify Squads, SAFe Enterprise)',
-      'All Integrations (Google Calendar, GitHub, Slack, Discord, Vercel)',
-      '1-Click API Webhooks & REST Sync Studio',
-      'Compliance audit logs & CSV export',
-      'Priority developer support'
-    ]
-  }
-}
-
 export default function Landing() {
   useScrollReveal()
   const [alertMessage, setAlertMessage] = useState(null)
@@ -128,6 +73,16 @@ export default function Landing() {
   const [mobileActivePillar, setMobileActivePillar] = useState(0)
   const [activeOriginIndex, setActiveOriginIndex] = useState(0)
   const [billingCycle, setBillingCycle] = useState('monthly')
+  const [displayCurrency, setDisplayCurrency] = useState(() => detectDefaultCurrency())
+
+  const handleCurrencyChange = (next) => {
+    setDisplayCurrency(next)
+    try {
+      window.localStorage.setItem(CURRENCY_STORAGE_KEY, next)
+    } catch {
+      // Ignore storage errors
+    }
+  }
   const [claimedNotice, setClaimedNotice] = useState(null)
   const { user } = useAuth()
   const location = useLocation()
@@ -219,19 +174,56 @@ export default function Landing() {
     }
   ]
 
-  const isPricingRoute = location.pathname === '/pricing'
+  const landingJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        '@id': 'https://paper5.co/#software',
+        name: 'Paper5',
+        operatingSystem: 'Web, Cloud, Windows, macOS, Linux, iOS, Android',
+        applicationCategory: 'BusinessApplication',
+        applicationSubCategory: 'Project Management Software',
+        url: 'https://paper5.co',
+        installUrl: 'https://app.paper5.co/signup',
+        publisher: { '@id': 'https://paper5.co/#organization' },
+        description: 'Paper5 is the zero-input sprint and client delivery workspace built for software dev agencies and studios (5–30 people) to auto-sync GitHub PRs, lock weekly client sprints, and send automated Friday Shipped Digests.',
+        featureList: [
+          'Real-time GitHub Pull Request Auto-Sync & State Machine',
+          'Automated Friday Shipped Digest Emails & Slack/Discord Alerts',
+          'Automatic Stalled-PR (>48h) & Blocker Detection',
+          'Shareable Read-Only Client Sprint Reports',
+          'Single-Owner Task Assignment for Clear Accountability',
+          'Multi-Workspace Management with Cryptographic Tenant Isolation'
+        ],
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: displayCurrency,
+          availability: 'https://schema.org/InStock',
+          description: 'Starter Plan is free forever; Team and Pro tiers are $0 during public launch.'
+        }
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': 'https://paper5.co/#faq',
+        mainEntity: faqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer }
+        }))
+      }
+    ]
+  }
 
   return (
     <MotionProvider>
     <div className="landing-page">
       <SEOHead 
-        title={isPricingRoute ? "Pricing | Paper5" : "Paper5 | Sprint & Client Delivery Workspace for Dev Agencies & Studios"} 
-        description={
-          isPricingRoute
-            ? "Compare Paper5 Starter, Team, and Agency Pro plans. Flat team pricing with GitHub PR auto-sync, automated Friday Shipped Digests, and client-facing sprint links."
-            : "Paper5 is the zero-input sprint and client delivery workspace for software dev agencies and studios (5–30 people). Auto-sync GitHub PRs, run weekly client sprints, and send automated Friday Shipped Digests."
-        }
-        canonicalUrl={isPricingRoute ? "https://paper5.co/pricing" : "https://paper5.co/"}
+        title="Paper5 | Sprint & Client Delivery Workspace for Dev Agencies & Studios" 
+        description="Paper5 is the zero-input sprint and client delivery workspace for software dev agencies and studios (5–30 people). Auto-sync GitHub PRs, run weekly client sprints, and send automated Friday Shipped Digests."
+        canonicalUrl="https://paper5.co/"
+        jsonLd={landingJsonLd}
       />
       <MarketingNav />
 
@@ -1159,6 +1151,28 @@ export default function Landing() {
                   </span>
                 </button>
               </div>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', marginTop: '12px' }} role="group" aria-label="Display currency">
+                {(['USD', 'INR']).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => handleCurrencyChange(code)}
+                    aria-pressed={displayCurrency === code}
+                    style={{
+                      border: '1px solid var(--border-subtle, #e4e4e7)',
+                      padding: '5px 12px',
+                      borderRadius: '999px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: displayCurrency === code ? 'var(--text, #1C1D2B)' : 'transparent',
+                      color: displayCurrency === code ? '#FFFFFF' : 'var(--muted, #6E7091)'
+                    }}
+                  >
+                    {CURRENCY_META[code].label}
+                  </button>
+                ))}
+              </div>
             </ScaleReveal>
 
             <StaggerContainer className="pricing-grid " staggerDelay={0.15}>
@@ -1171,13 +1185,13 @@ export default function Landing() {
                 <div className="tier-price-box">
                   <div className="tier-future-strikethrough">
                     <span style={{ fontWeight: 700, color: '#15803d', fontSize: '13px', display: 'inline-block' }}>
-                      Free Forever Plan
+                      {PLANS.starter.prices[displayCurrency].note}
                     </span>
                   </div>
                   <div className="tier-launch-active">
-                    <span className="currency">₹</span>
-                    <span className="amount">0</span>
-                    <span className="period">/ month • forever</span>
+                    <span className="currency">{CURRENCY_META[displayCurrency].symbol}</span>
+                    <span className="amount">{PLANS.starter.prices[displayCurrency].launch}</span>
+                    <span className="period">{PLANS.starter.period}</span>
                   </div>
                 </div>
                 <motion.button 
@@ -1204,13 +1218,25 @@ export default function Landing() {
                 </div>
                 <div className="tier-price-box">
                   <div className="tier-future-strikethrough">
-                    <span className="struck-price">{billingCycle === 'annual' ? '₹160' : PLANS.team.futurePrice}</span>
-                    <span className="future-period">{billingCycle === 'annual' ? '/ month billed annually' : PLANS.team.period}</span>
+                    {(billingCycle === 'annual' ? PLANS.team.prices[displayCurrency].futureAnnual : PLANS.team.prices[displayCurrency].futureMonthly) ? (
+                      <>
+                        <span className="struck-price">
+                          {billingCycle === 'annual' ? PLANS.team.prices[displayCurrency].futureAnnual : PLANS.team.prices[displayCurrency].futureMonthly}
+                        </span>
+                        <span className="future-period">
+                          {billingCycle === 'annual' ? '/ month billed annually' : '/ month after launch'}
+                        </span>
+                      </>
+                    ) : (
+                      <span style={{ fontWeight: 700, color: '#15803d', fontSize: '13px', display: 'inline-block' }}>
+                        {PLANS.team.prices[displayCurrency].note}
+                      </span>
+                    )}
                   </div>
                   <div className="tier-launch-active">
-                    <span className="currency">₹</span>
-                    <span className="amount">0</span>
-                    <span className="period">during launch</span>
+                    <span className="currency">{CURRENCY_META[displayCurrency].symbol}</span>
+                    <span className="amount">{PLANS.team.prices[displayCurrency].launch}</span>
+                    <span className="period">{PLANS.team.period}</span>
                   </div>
                 </div>
                 <motion.button 
@@ -1228,21 +1254,33 @@ export default function Landing() {
                 </ul>
               </StaggerItem>
 
-              {/* Scale Tier */}
+              {/* Pro Tier */}
               <StaggerItem className="pricing-card" x={30} y={55} scale={0.93} whileHover={{ y: -4 }}>
                 <div className="tier-header">
-                  <div className="tier-name">{PLANS.scale.name}</div>
-                  <p className="tier-target">{PLANS.scale.target}</p>
+                  <div className="tier-name">{PLANS.pro.name}</div>
+                  <p className="tier-target">{PLANS.pro.target}</p>
                 </div>
                 <div className="tier-price-box">
                   <div className="tier-future-strikethrough">
-                    <span className="struck-price">{billingCycle === 'annual' ? '₹400' : PLANS.scale.futurePrice}</span>
-                    <span className="future-period">{billingCycle === 'annual' ? '/ month billed annually' : PLANS.scale.period}</span>
+                    {(billingCycle === 'annual' ? PLANS.pro.prices[displayCurrency].futureAnnual : PLANS.pro.prices[displayCurrency].futureMonthly) ? (
+                      <>
+                        <span className="struck-price">
+                          {billingCycle === 'annual' ? PLANS.pro.prices[displayCurrency].futureAnnual : PLANS.pro.prices[displayCurrency].futureMonthly}
+                        </span>
+                        <span className="future-period">
+                          {billingCycle === 'annual' ? '/ month billed annually' : '/ month after launch'}
+                        </span>
+                      </>
+                    ) : (
+                      <span style={{ fontWeight: 700, color: '#15803d', fontSize: '13px', display: 'inline-block' }}>
+                        {PLANS.pro.prices[displayCurrency].note}
+                      </span>
+                    )}
                   </div>
                   <div className="tier-launch-active">
-                    <span className="currency">₹</span>
-                    <span className="amount">0</span>
-                    <span className="period">during launch</span>
+                    <span className="currency">{CURRENCY_META[displayCurrency].symbol}</span>
+                    <span className="amount">{PLANS.pro.prices[displayCurrency].launch}</span>
+                    <span className="period">{PLANS.pro.period}</span>
                   </div>
                 </div>
                 <motion.button 
@@ -1251,10 +1289,10 @@ export default function Landing() {
                   className="btn-ghost w-full"
                   onClick={() => handlePlanClick('pro')}
                 >
-                  {PLANS.scale.ctaText}
+                  {PLANS.pro.ctaText}
                 </motion.button>
                 <ul className="tier-features">
-                  {PLANS.scale.features.map((feat, i) => (
+                  {PLANS.pro.features.map((feat, i) => (
                     <li key={i} className={i === 0 ? 'tier-feature-lead' : ''}>{feat}</li>
                   ))}
                 </ul>

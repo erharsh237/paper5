@@ -44,6 +44,7 @@ export function endRouteLoad() {
 
 export const routeImporters = {
   landing: () => import('../pages/Landing'),
+  pricing: () => import('../pages/PricingPage'),
   features: () => import('../pages/Features'),
   about: () => import('../pages/AboutUs'),
   comparison: () => import('../pages/ComparisonPage'),

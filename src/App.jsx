@@ -66,6 +66,7 @@ const ThankYou = safeLazy('thankYou')
 const ForgotPassword = safeLazy('forgotPassword')
 
 // Marketing Pages
+const PricingPage = safeLazy('pricing')
 const Features = safeLazy('features')
 const AboutUs = safeLazy('about')
 const ComparisonPage = safeLazy('comparison')
@@ -363,10 +364,10 @@ export default function App() {
           <Route path="/500" element={<ErrorPage />} />
 
           {/* Marketing Pages - Redirect to paper5.com if visited on app.paper5.com */}
-          <Route path="/pricing" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} path="/#pricing" /> : <Landing />} />
+          <Route path="/pricing" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} path="/pricing" /> : <PricingPage />} />
           <Route path="/features" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} /> : <Features />} />
           <Route path="/about" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} /> : <AboutUs />} />
-          <Route path="/vs" element={<Navigate to="/vs/trello" replace />} />
+          <Route path="/vs" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} /> : <ComparisonPage />} />
           <Route path="/vs/:tool" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} /> : <ComparisonPage />} />
           <Route path="/product-integrations" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} /> : <ProductIntegrations />} />
           <Route path="/changelog" element={isAppSubdomain ? <CrossDomainRedirect toApp={false} /> : <Changelog />} />

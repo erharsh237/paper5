@@ -76,7 +76,7 @@
       })();
     </script>
 
-    <!-- Schema.org JSON-LD Structured Data: Organization, WebSite, SoftwareApplication, FAQPage -->
+    <!-- Schema.org JSON-LD Structured Data: Global Organization & WebSite -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -92,8 +92,14 @@
             "width": "512",
             "height": "512"
           },
-          "description": "Paper5 is a software technology company building the zero-input sprint and client delivery workspace for software dev agencies and studios.",
+          "description": "Paper5 is a software technology company building the zero-input sprint and client delivery workspace for software dev agencies and studios (5–30 people).",
           "alternateName": ["Paper5.co", "Paper 5"],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "email": "support@paper5.co",
+            "url": "https://paper5.co/contact"
+          },
           "sameAs": [
             "https://x.com/paper5hq",
             "https://github.com/paper5hq"
@@ -110,73 +116,6 @@
             "@id": "https://paper5.co/#organization"
           },
           "inLanguage": "en-US"
-        },
-        {
-          "@type": "SoftwareApplication",
-          "@id": "https://paper5.co/#software",
-          "name": "Paper5",
-          "operatingSystem": "Web, Cloud, Windows, macOS, Linux, iOS, Android",
-          "applicationCategory": "BusinessApplication",
-          "applicationSubCategory": "Project Management Software",
-          "url": "https://paper5.co",
-          "installUrl": "https://app.paper5.co/signup",
-          "publisher": {
-            "@id": "https://paper5.co/#organization"
-          },
-          "description": "Paper5 is the zero-input sprint and client delivery workspace built for software dev agencies and studios (5–30 people) to auto-sync GitHub PRs, lock weekly client sprints, and send automated Friday Shipped Digests.",
-          "featureList": [
-            "Real-time GitHub Pull Request Auto-Sync & State Machine",
-            "Automated Friday Shipped Digest Emails & Slack/Discord Alerts",
-            "Automatic Stalled-PR (>48h) & Blocker Detection",
-            "Shareable Read-Only Client Sprint Reports",
-            "Single-Owner Task Assignment for Clear Accountability",
-            "Multi-Workspace Management with Cryptographic Tenant Isolation"
-          ],
-          "offers": {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "USD",
-            "availability": "https://schema.org/InStock",
-            "description": "Starter Plan is free forever for solo devs and tiny teams."
-          }
-        },
-        {
-          "@type": "FAQPage",
-          "@id": "https://paper5.co/#faq",
-          "mainEntity": [
-            {
-              "@type": "Question",
-              "name": "What is Paper5?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Paper5 is a zero-input sprint and client delivery platform built for software dev agencies and studios (5–30 people). It unites weekly client sprints, single-owner deliverables, automated Friday Shipped Digests, and native GitHub PR auto-sync into one workspace."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "How does Paper5 help dev agencies eliminate status meetings?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Paper5 connects directly to your GitHub repositories so opened and merged PRs automatically update sprint deliverables, flags stalled PRs (>48h), and generates automated Friday Shipped Digests and shareable client sprint reports."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "How is Paper5 different from Jira, Trello, or Asana?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Unlike bloated enterprise tools like Jira or per-seat tools like Linear and Asana, Paper5 offers flat team pricing, zero-input GitHub PR auto-sync, single-owner deliverables, and client-ready weekly sprint reports out of the box."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "Is Paper5 free to get started?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Yes, Paper5 offers a Starter tier free forever for solo devs and tiny teams (up to 3 members), plus flat-rate Team and Agency plans."
-              }
-            }
-          ]
         }
       ]
     }
