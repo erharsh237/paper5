@@ -159,7 +159,8 @@ export default function AetherFlowHero({
     }
 
     let lastFrameTime = 0
-    const frameInterval = canvas.width < 768 ? 33 : 16
+    const isMobileViewport = canvas.width < 768
+    const frameInterval = isMobileViewport ? 32 : 0
 
     const animate = (timestamp = 0) => {
       if (!isVisible || document.hidden) {
@@ -167,7 +168,7 @@ export default function AetherFlowHero({
         return
       }
       animationFrameId = requestAnimationFrame(animate)
-      if (timestamp - lastFrameTime < frameInterval) return
+      if (frameInterval > 0 && timestamp - lastFrameTime < frameInterval) return
       lastFrameTime = timestamp
       drawFrame(true)
     }
@@ -177,10 +178,17 @@ export default function AetherFlowHero({
         drawFrame(false)
         return
       }
-      if (!animationFrameId) {
+      if (!animationFrameId && isVisible && !document.hidden) {
         animationFrameId = requestAnimationFrame(animate)
       }
     }
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden && isVisible && !prefersReducedMotion && !animationFrameId) {
+        animationFrameId = requestAnimationFrame(animate)
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     const observer =
       typeof IntersectionObserver !== 'undefined'
@@ -236,6 +244,7 @@ export default function AetherFlowHero({
       window.removeEventListener('mouseout', handleMouseOut)
       window.removeEventListener('touchmove', handleTouchMove)
       window.removeEventListener('touchend', handleTouchEnd)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
       if (observer) observer.disconnect()
       if (idleHandle && typeof window.cancelIdleCallback === 'function') {
         window.cancelIdleCallback(idleHandle)
