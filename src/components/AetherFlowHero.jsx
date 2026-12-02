@@ -71,8 +71,8 @@ export default function AetherFlowHero({
       particles = []
       const dark = isDarkMode()
       const isMobile = canvas.width < 768
-      const maxCount = isMobile ? 28 : 110
-      const divisor = isMobile ? 14000 : 10000
+      const maxCount = isMobile ? 28 : 75
+      const divisor = isMobile ? 14000 : 12000
       const numberOfParticles = Math.min(maxCount, Math.max(20, Math.floor((canvas.height * canvas.width) / divisor)))
 
       for (let i = 0; i < numberOfParticles; i++) {
@@ -101,38 +101,46 @@ export default function AetherFlowHero({
     const connect = () => {
       const dark = isDarkMode()
       const maxDist = (canvas.width / 7.5) * (canvas.height / 7.5)
+      const hasMouse = mouse.x !== null && mouse.y !== null
+      const mouseRadiusSq = mouse.radius * mouse.radius
+
+      ctx.lineWidth = 1
+      ctx.strokeStyle = dark ? 'rgba(192, 132, 252, 0.24)' : 'rgba(99, 102, 241, 0.20)'
+      ctx.beginPath()
 
       for (let a = 0; a < particles.length; a++) {
-        for (let b = a; b < particles.length; b++) {
-          const dx = particles[a].x - particles[b].x
-          const dy = particles[a].y - particles[b].y
+        const pa = particles[a]
+        for (let b = a + 1; b < particles.length; b++) {
+          const pb = particles[b]
+          const dx = pa.x - pb.x
+          const dy = pa.y - pb.y
           const distance = dx * dx + dy * dy
 
           if (distance < maxDist) {
-            const opacityValue = 1 - distance / 22000
-
-            const dx_mouse = mouse.x ? particles[a].x - mouse.x : 9999
-            const dy_mouse = mouse.y ? particles[a].y - mouse.y : 9999
-            const mouseDist = Math.sqrt(dx_mouse * dx_mouse + dy_mouse * dy_mouse)
-
-            if (mouse.x && mouseDist < mouse.radius) {
-              ctx.strokeStyle = dark
-                ? `rgba(255, 255, 255, ${opacityValue * 0.95})`
-                : `rgba(79, 70, 229, ${opacityValue * 0.85})`
-            } else {
-              ctx.strokeStyle = dark
-                ? `rgba(192, 132, 252, ${opacityValue * 0.35})`
-                : `rgba(99, 102, 241, ${opacityValue * 0.28})`
+            if (hasMouse) {
+              const dxm = pa.x - mouse.x
+              const dym = pa.y - mouse.y
+              if (dxm * dxm + dym * dym < mouseRadiusSq) {
+                const opacityValue = Math.max(0.1, 1 - distance / 22000)
+                ctx.stroke()
+                ctx.beginPath()
+                ctx.strokeStyle = dark
+                  ? `rgba(255, 255, 255, ${opacityValue * 0.95})`
+                  : `rgba(79, 70, 229, ${opacityValue * 0.85})`
+                ctx.moveTo(pa.x, pa.y)
+                ctx.lineTo(pb.x, pb.y)
+                ctx.stroke()
+                ctx.strokeStyle = dark ? 'rgba(192, 132, 252, 0.24)' : 'rgba(99, 102, 241, 0.20)'
+                ctx.beginPath()
+                continue
+              }
             }
-
-            ctx.lineWidth = 1
-            ctx.beginPath()
-            ctx.moveTo(particles[a].x, particles[a].y)
-            ctx.lineTo(particles[b].x, particles[b].y)
-            ctx.stroke()
+            ctx.moveTo(pa.x, pa.y)
+            ctx.lineTo(pb.x, pb.y)
           }
         }
       }
+      ctx.stroke()
     }
 
     const drawFrame = (shouldUpdate = true) => {
