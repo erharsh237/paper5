@@ -27,6 +27,7 @@ export function useLenis() {
       syncTouch: false,
       autoResize: true,
       autoRaf: true,
+      respectReducedMotion: false,
     })
 
     window.__lenis = lenis
