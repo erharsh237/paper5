@@ -12,15 +12,8 @@ export default function AetherFlowHero({
     const canvas = canvasRef.current
     if (!canvas) return
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
     const ctx = canvas.getContext('2d')
     let animationFrameId = null
-    let idleHandle = null
-    let timeoutHandle = null
     let isVisible = true
     let particles = []
     const mouse = { x: null, y: null, radius: 200 }
@@ -175,17 +168,13 @@ export default function AetherFlowHero({
     }
 
     const startAnimation = () => {
-      if (prefersReducedMotion) {
-        drawFrame(false)
-        return
-      }
       if (!animationFrameId && isVisible && !document.hidden) {
         animationFrameId = requestAnimationFrame(animate)
       }
     }
 
     const handleVisibilityChange = () => {
-      if (!document.hidden && isVisible && !prefersReducedMotion && !animationFrameId) {
+      if (!document.hidden && isVisible && !animationFrameId) {
         animationFrameId = requestAnimationFrame(animate)
       }
     }
@@ -196,7 +185,7 @@ export default function AetherFlowHero({
         ? new IntersectionObserver(
             (entries) => {
               isVisible = entries[0]?.isIntersecting ?? true
-              if (isVisible && !prefersReducedMotion && !animationFrameId) {
+              if (isVisible && !animationFrameId) {
                 animationFrameId = requestAnimationFrame(animate)
               }
             },
@@ -232,12 +221,7 @@ export default function AetherFlowHero({
     window.addEventListener('touchmove', handleTouchMove, { passive: true })
     window.addEventListener('touchend', handleTouchEnd)
 
-    // Defer particle loop start until after initial hero paint/hydration
-    if (typeof window.requestIdleCallback === 'function') {
-      idleHandle = window.requestIdleCallback(startAnimation, { timeout: 250 })
-    } else {
-      timeoutHandle = window.setTimeout(startAnimation, 80)
-    }
+    startAnimation()
 
     return () => {
       window.removeEventListener('resize', resizeCanvas)
@@ -247,10 +231,6 @@ export default function AetherFlowHero({
       window.removeEventListener('touchend', handleTouchEnd)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       if (observer) observer.disconnect()
-      if (idleHandle && typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(idleHandle)
-      }
-      if (timeoutHandle) window.clearTimeout(timeoutHandle)
       if (animationFrameId) cancelAnimationFrame(animationFrameId)
     }
   }, [])

@@ -6,13 +6,6 @@ export function useLenis() {
   useEffect(() => {
     if (typeof window === 'undefined') return
 
-    // Respect users who have explicitly requested reduced motion
-    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (prefersReducedMotion) {
-      document.documentElement.style.scrollBehavior = 'auto'
-      return
-    }
-
     // Only bypass on standalone mobile phone/tablet operating systems where touch momentum is native
     const isMobileOS = /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
     if (isMobileOS) {
