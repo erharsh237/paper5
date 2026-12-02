@@ -1,16 +1,24 @@
+import { useState } from 'react'
 import { useTheme } from '../lib/ThemeContext'
 import { Sun, Moon } from 'lucide-react'
 import './ThemeToggle.css'
 
 export default function ThemeToggle({ className = '' }) {
   const { theme, toggleTheme } = useTheme()
+  const [isAnimating, setIsAnimating] = useState(false)
   const isDark = theme === 'dark'
+
+  const handleClick = (e) => {
+    setIsAnimating(true)
+    toggleTheme(e)
+    window.setTimeout(() => setIsAnimating(false), 600)
+  }
 
   return (
     <button
       type="button"
-      className={`theme-toggle-switch ${isDark ? 'is-dark' : 'is-light'} ${className}`}
-      onClick={(e) => toggleTheme(e)}
+      className={`theme-toggle-switch ${isDark ? 'is-dark' : 'is-light'} ${isAnimating ? 'is-toggling' : ''} ${className}`}
+      onClick={handleClick}
       role="switch"
       aria-checked={isDark}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
