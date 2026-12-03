@@ -32,7 +32,8 @@ export function LoginModal({ onLoginSuccess }) {
     setError(null)
 
     const cleanEmail = email.trim().toLowerCase()
-    if (cleanEmail !== 'admin_harshpal@paper5.co') {
+    const AUTHORIZED_ADMIN_EMAILS = ['admin_harshpal@paper5.co', 'admin_paper5@paper5.co']
+    if (!AUTHORIZED_ADMIN_EMAILS.includes(cleanEmail)) {
       setError('Access denied: Unauthorized administrator account.')
       setLoading(false)
       return

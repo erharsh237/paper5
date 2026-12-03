@@ -5,7 +5,9 @@ import { checkRateLimit } from './_rateLimit.js'
 import { sanitizeError } from './_errors.js'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const DUMMY_EMAILS = ['admin_harshpal@paper5.co', 'owner@paper5.co']
+const AUTHORIZED_ADMIN_EMAILS = ['admin_harshpal@paper5.co', 'admin_paper5@paper5.co']
+const DUMMY_EMAILS = [...AUTHORIZED_ADMIN_EMAILS, 'owner@paper5.co']
+const EXCLUDED_EMAILS_FILTER = `(${DUMMY_EMAILS.map(e => `"${e}"`).join(',')})`
 
 function isValidUuid(val) {
   return typeof val === 'string' && UUID_REGEX.test(val.trim())
@@ -156,8 +158,8 @@ async function verifyPlatformAdmin(req, supabaseAdmin, action) {
 
   const user = authData.user
 
-  // STRICT SINGLE-ADMIN ACCESS CONTROL: ONLY authorized admin is permitted
-  if (user.email?.toLowerCase() !== 'admin_harshpal@paper5.co') {
+  // STRICT ADMIN ACCESS CONTROL: ONLY authorized admin accounts are permitted
+  if (!AUTHORIZED_ADMIN_EMAILS.includes(user.email?.toLowerCase())) {
     return { error: 'Access denied: Unauthorized administrator account.', status: 403 }
   }
 
@@ -305,21 +307,21 @@ export default async function handler(req, res) {
         signupsWeekRes,
         workspacesTodayRes
       ] = await Promise.all([
-        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', '("admin_harshpal@paper5.co","owner@paper5.co")'),
+        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', EXCLUDED_EMAILS_FILTER),
         supabaseAdmin.from('workspaces').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('workspaces').select('id', { count: 'exact', head: true }).eq('is_active', true),
         supabaseAdmin.from('sprints').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('deadlines').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('platform_audit_logs').select('*').order('created_at', { ascending: false }).limit(25),
         supabaseAdmin.from('support_tickets').select('id', { count: 'exact', head: true }).in('status', ['open', 'in_progress']),
-        supabaseAdmin.from('users').select('billing_plan_id, billing_status').not('email', 'in', '("admin_harshpal@paper5.co","owner@paper5.co")'),
-        supabaseAdmin.from('users').select('id, email, full_name, username, billing_plan_id, billing_status, legal_accepted_version, legal_accepted_at, created_at').not('email', 'in', '("admin_harshpal@paper5.co","owner@paper5.co")').order('created_at', { ascending: false }).limit(8),
+        supabaseAdmin.from('users').select('billing_plan_id, billing_status').not('email', 'in', EXCLUDED_EMAILS_FILTER),
+        supabaseAdmin.from('users').select('id, email, full_name, username, billing_plan_id, billing_status, legal_accepted_version, legal_accepted_at, created_at').not('email', 'in', EXCLUDED_EMAILS_FILTER).order('created_at', { ascending: false }).limit(8),
         supabaseAdmin.from('workspaces').select('id, name, created_by, is_active, billing_plan_id, billing_status, settings, created_at').order('created_at', { ascending: false }).limit(8),
         supabaseAdmin.from('feature_flags').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('platform_announcements').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('workspace_members').select('workspace_id', { count: 'exact', head: true }),
-        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', '("admin_harshpal@paper5.co","owner@paper5.co")').gte('created_at', oneDayAgo),
-        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', '("admin_harshpal@paper5.co","owner@paper5.co")').gte('created_at', oneWeekAgo),
+        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', EXCLUDED_EMAILS_FILTER).gte('created_at', oneDayAgo),
+        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', EXCLUDED_EMAILS_FILTER).gte('created_at', oneWeekAgo),
         supabaseAdmin.from('workspaces').select('id', { count: 'exact', head: true }).gte('created_at', oneDayAgo)
       ])
 
@@ -411,7 +413,7 @@ export default async function handler(req, res) {
       let query = supabaseAdmin
         .from('users')
         .select('id, email, full_name, avatar_url, billing_plan_id, billing_status, created_at', { count: 'exact' })
-        .not('email', 'in', `(${DUMMY_EMAILS.map(e => `"${e}"`).join(',')})`)
+        .not('email', 'in', EXCLUDED_EMAILS_FILTER)
         .order('created_at', { ascending: false })
         .range(offset, offset + limit - 1)
 
@@ -721,7 +723,7 @@ export default async function handler(req, res) {
       const email = targetUser.email?.toLowerCase()
 
       // GUARD: Never allow suspending Platform Owner
-      if (email === 'admin_harshpal@paper5.co') {
+      if (AUTHORIZED_ADMIN_EMAILS.includes(email)) {
         return res.status(403).json({ error: 'Security Policy Violation: The Platform Owner account cannot be suspended.' })
       }
 
@@ -1081,7 +1083,7 @@ export default async function handler(req, res) {
 
       if (ws.created_by) {
         const { data: ownerUser } = await supabaseAdmin.from('users').select('id, email').eq('id', ws.created_by).maybeSingle()
-        if (ownerUser && ownerUser.email?.toLowerCase() !== 'admin_harshpal@paper5.co') {
+        if (ownerUser && !AUTHORIZED_ADMIN_EMAILS.includes(ownerUser.email?.toLowerCase())) {
           bannedOwnerEmail = ownerUser.email.toLowerCase()
 
           if (!targetIp) {
@@ -1794,7 +1796,7 @@ export default async function handler(req, res) {
       const { data, error } = await supabaseAdmin
         .from('platform_admins')
         .select('id, user_id, email, role, permissions, is_active, bootstrap_initial, notes, created_at, updated_at')
-        .not('email', 'in', `(${DUMMY_EMAILS.map(e => `"${e}"`).join(',')})`)
+        .not('email', 'in', EXCLUDED_EMAILS_FILTER)
         .order('created_at', { ascending: true })
 
       if (error) return res.status(400).json({ error: error.message })

@@ -293,9 +293,14 @@ export default function Contact() {
                 <div>
                   <h3 className="contact-info-title">Community &amp; Updates</h3>
                   <p className="contact-info-desc">Follow our development updates, release notes, and product announcements.</p>
-                  <a href="https://x.com/paper5hq" target="_blank" rel="noreferrer" className="contact-info-link">
-                    @paper5hq on X &rarr;
-                  </a>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <a href="https://x.com/paper5hq" target="_blank" rel="noreferrer" className="contact-info-link">
+                      @paper5hq on X &rarr;
+                    </a>
+                    <a href="https://www.instagram.com/paper5.co/" target="_blank" rel="noreferrer" className="contact-info-link">
+                      @paper5.co on Instagram &rarr;
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
