@@ -15,14 +15,25 @@
       "statusCode": 301
     },
     {
-      "source": "/(workspace|workspace/.*)",
+      "source": "/workspace",
       "has": [
         {
           "type": "host",
           "value": "^(www\\.)?paper5\\.co$"
         }
       ],
-      "destination": "https://app.paper5.co/$1",
+      "destination": "https://app.paper5.co/workspace",
+      "statusCode": 307
+    },
+    {
+      "source": "/workspace/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "^(www\\.)?paper5\\.co$"
+        }
+      ],
+      "destination": "https://app.paper5.co/workspace/:path*",
       "statusCode": 307
     },
     {
@@ -114,7 +125,91 @@
       "destination": "/api/workspace-members?action=ensure_user"
     },
     {
-      "source": "/(about-us|vs/:tool|legal|legal/privacy|terms|dpa|subprocessors|thank-you|error|500|404|login|signup|forgot-password|verify|join|workspace|auth/action|reset-password|sprint-report)",
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verify",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/join",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/workspace",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/workspace/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/auth/action",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/sprint-report",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/about-us",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/vs",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/vs/:tool",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/legal",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/legal/:docId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dpa",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/subprocessors",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/thank-you",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/error",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/500",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/404",
       "destination": "/index.html"
     },
     {

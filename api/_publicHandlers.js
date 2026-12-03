@@ -768,15 +768,10 @@ export function handleNotFound(req, res) {
       <div class="lost-action-center">
         <p class="lost-desc">The page you were looking for is not found.</p>
         ${isAppSubdomain ? `
-        <div style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;">
-          <a href="/workspace" class="lost-cta-btn">
-            <span class="lost-cta-plus">+</span>
-            <span>RETURN TO WORKSPACE</span>
-          </a>
-          <a href="https://paper5.co" class="lost-cta-btn" style="background-color:transparent;color:inherit !important;border:1.5px solid rgba(125,125,125,0.3);box-shadow:none;">
-            <span>VISIT MAIN SITE</span>
-          </a>
-        </div>
+        <a href="https://paper5.co" class="lost-cta-btn">
+          <span class="lost-cta-plus">+</span>
+          <span>VISIT MAIN SITE</span>
+        </a>
         ` : `
         <a href="/" class="lost-cta-btn">
           <span class="lost-cta-plus">+</span>

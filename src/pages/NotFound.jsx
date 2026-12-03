@@ -1,12 +1,10 @@
 import { Link } from 'react-router-dom'
 import SEOHead from '../components/SEOHead'
 import { getDomainConfig, getMainUrl } from '../lib/domain'
-import { useAuth } from '../lib/AuthContext'
 import './NotFound.css'
 
 export default function NotFound() {
   const { isAppSubdomain } = getDomainConfig()
-  const { user } = useAuth() || {}
 
   return (
     <div className="lost-404-page">
@@ -70,15 +68,10 @@ export default function NotFound() {
             <p className="lost-desc">The page you were looking for is not found.</p>
 
             {isAppSubdomain ? (
-              <div className="lost-actions-row">
-                <Link to={user ? "/workspace" : "/login"} className="lost-cta-btn">
-                  <span className="lost-cta-plus">+</span>
-                  <span>{user ? 'RETURN TO WORKSPACE' : 'SIGN IN TO PAPER5'}</span>
-                </Link>
-                <a href={getMainUrl('/')} className="lost-cta-btn lost-cta-btn--secondary">
-                  <span>GO TO MAIN SITE</span>
-                </a>
-              </div>
+              <a href={getMainUrl('/')} className="lost-cta-btn">
+                <span className="lost-cta-plus">+</span>
+                <span>VISIT MAIN SITE</span>
+              </a>
             ) : (
               <Link to="/" className="lost-cta-btn">
                 <span className="lost-cta-plus">+</span>
