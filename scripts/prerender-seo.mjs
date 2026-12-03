@@ -296,6 +296,42 @@ async function run() {
     console.log('Headless Chromium not available; using semantic fallback HTML for prerendered routes.')
   }
 
+function getSitemapMeta(route) {
+  if (route === '/') return { changefreq: 'daily', priority: '1.0' }
+  if (['/features', '/pricing', '/product-integrations'].includes(route) || route.startsWith('/vs/')) {
+    return { changefreq: 'weekly', priority: '0.9' }
+  }
+  if (route === '/vs' || route === '/docs') return { changefreq: 'weekly', priority: '0.8' }
+  if (route === '/docs/api') return { changefreq: 'monthly', priority: '0.8' }
+  if (route === '/changelog') return { changefreq: 'weekly', priority: '0.7' }
+  if (['/about', '/security', '/contact'].includes(route)) return { changefreq: 'monthly', priority: '0.7' }
+  if (route === '/privacy' || route.startsWith('/legal/')) return { changefreq: 'monthly', priority: '0.5' }
+  return { changefreq: 'monthly', priority: '0.6' }
+}
+
+function buildSitemapXml(routes, lastmod) {
+  const urls = routes.map(({ route }) => {
+    const { changefreq, priority } = getSitemapMeta(route)
+    const loc = `https://paper5.co${route === '/' ? '/' : route}`
+    return [
+      '  <url>',
+      `    <loc>${loc}</loc>`,
+      `    <lastmod>${lastmod}</lastmod>`,
+      `    <changefreq>${changefreq}</changefreq>`,
+      `    <priority>${priority}</priority>`,
+      '  </url>'
+    ].join('\n')
+  })
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls,
+    '</urlset>',
+    ''
+  ].join('\n')
+}
+
   for (const item of ROUTES) {
     const snap = rendered.get(item.route)
     const html = injectMetadataAndRoot(template, {
@@ -315,7 +351,19 @@ async function run() {
     }
   }
 
-  console.log(`Generated ${ROUTES.length} full semantic SEO route HTML files in dist/.`)
+  const lastmod = new Date().toISOString().slice(0, 10)
+  const sitemapXml = buildSitemapXml(ROUTES, lastmod)
+  const distSitemapPath = path.join(distDir, 'sitemap.xml')
+  fs.rmSync(distSitemapPath, { force: true })
+  fs.writeFileSync(distSitemapPath, sitemapXml, 'utf8')
+
+  const publicSitemapPath = path.resolve(process.cwd(), 'public', 'sitemap.xml')
+  if (fs.existsSync(path.dirname(publicSitemapPath))) {
+    fs.rmSync(publicSitemapPath, { force: true })
+    fs.writeFileSync(publicSitemapPath, sitemapXml, 'utf8')
+  }
+
+  console.log(`Generated ${ROUTES.length} full semantic SEO route HTML files and sitemap.xml in dist/ (${lastmod}).`)
 }
 
 await run()
