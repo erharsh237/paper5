@@ -44,17 +44,17 @@ const ROUTES = [
   {
     route: '/',
     title: 'Paper5 | Sprint & Client Delivery Workspace for Dev Agencies & Studios',
-    description: 'Paper5 is the zero-input sprint and client delivery workspace for software dev agencies and studios (5–30 people). Auto-sync GitHub PRs, run weekly client sprints, and send automated Friday Shipped Digests.'
+    description: 'Zero-input sprint workspace for dev agencies (5–30 people). Auto-sync GitHub PRs, lock client sprints, and automate Friday Shipped Digests.'
   },
   {
     route: '/features',
     title: 'Features: Team Task Management & Sprint Tracking | Paper5',
-    description: 'Explore Paper5 features for software dev agencies: GitHub PR auto-sync, stalled-PR alerts, locked sprint scope, single-owner deliverables, and Friday Shipped Digests.'
+    description: 'Explore Paper5 features for dev agencies: GitHub PR auto-sync, stalled-PR alerts, locked sprint scope, single-owner tasks, and Shipped Digests.'
   },
   {
     route: '/pricing',
     title: 'Pricing | Paper5 — Flat Team Pricing for Dev Agencies',
-    description: 'Simple flat-rate pricing for software dev agencies and studios. Free Starter plan, Team, and Agency Pro tiers with GitHub PR auto-sync and client sprint reports.'
+    description: 'Compare Paper5 Starter, Team, and Agency Pro plans. Flat team pricing for dev agencies with GitHub PR auto-sync and Friday Shipped Digests.'
   },
   {
     route: '/product-integrations',
@@ -69,7 +69,7 @@ const ROUTES = [
   {
     route: '/vs/linear',
     title: 'Paper5 vs Linear: Client Delivery & Sprint Workspace for Dev Agencies (2026)',
-    description: 'Compare Paper5 vs Linear for software dev agencies and 5–30 person studios. See how Paper5 adds automated Friday Shipped Digests, client sprint reports, and flat team pricing.'
+    description: 'Compare Paper5 vs Linear for dev agencies (5–30 people). See how Paper5 adds Friday Shipped Digests, client sprint reports, and flat team pricing.'
   },
   {
     route: '/vs/jira',

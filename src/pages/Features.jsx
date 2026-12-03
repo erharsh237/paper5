@@ -16,7 +16,7 @@ export default function Features() {
     <MarketingLayout hideFooterCTA>
       <SEOHead 
         title="Features: Team Task Management & Sprint Tracking | Paper5"
-        description="Explore Paper5 project management software features: team task management, agile sprint tracking, single-owner accountability, GitHub PR automation, and meeting docs."
+        description="Explore Paper5 features for dev agencies: GitHub PR auto-sync, stalled-PR alerts, locked sprint scope, single-owner tasks, and Shipped Digests."
         canonicalUrl="https://paper5.co/features"
         jsonLd={makeBreadcrumbJsonLd([
           { name: 'Home', url: 'https://paper5.co/' },

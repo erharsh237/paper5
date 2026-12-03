@@ -103,7 +103,7 @@ export default function PricingPage() {
     <MarketingLayout>
       <SEOHead
         title="Pricing | Paper5 — Flat Team Pricing for Dev Agencies"
-        description="Compare Paper5 Starter, Team, and Pro plans. Flat team pricing for software dev agencies and studios with GitHub PR auto-sync and automated Friday Shipped Digests."
+        description="Compare Paper5 Starter, Team, and Agency Pro plans. Flat team pricing for dev agencies with GitHub PR auto-sync and Friday Shipped Digests."
         canonicalUrl="https://paper5.co/pricing"
         jsonLd={pageJsonLd}
       />

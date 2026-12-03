@@ -219,7 +219,7 @@ export default function Landing() {
     <div className="landing-page">
       <SEOHead 
         title="Paper5 | Sprint & Client Delivery Workspace for Dev Agencies & Studios" 
-        description="Paper5 is the zero-input sprint and client delivery workspace for software dev agencies and studios (5–30 people). Auto-sync GitHub PRs, run weekly client sprints, and send automated Friday Shipped Digests."
+        description="Zero-input sprint workspace for dev agencies (5–30 people). Auto-sync GitHub PRs, lock client sprints, and automate Friday Shipped Digests."
         canonicalUrl="https://paper5.co/"
         jsonLd={landingJsonLd}
       />
