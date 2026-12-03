@@ -143,8 +143,8 @@ a, button, input, select, textarea, [role="button"] {
 
 :root {
   /* Core Colors - Strict Black, White & Neutral Gray */
-  --bg-void: #f4f1ed;
-  --bg-layer: #f4f1ed;
+  --bg-void: #ffffff;
+  --bg-layer: #ffffff;
   --bg-layer-2: #eae5de;
   --bg-panel: #ffffff;
   --bg-inset: rgba(0, 0, 0, 0.02);
@@ -203,12 +203,6 @@ html, body, #root {
 
 body {
   background-color: var(--bg-void);
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(59, 130, 246, 0.12) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(245, 158, 11, 0.08) 0px, transparent 50%),
-    radial-gradient(at 0% 100%, rgba(139, 92, 246, 0.12) 0px, transparent 50%);
-  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;

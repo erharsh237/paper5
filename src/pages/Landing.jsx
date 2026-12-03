@@ -17,11 +17,9 @@ import {
   StaggerItem,
   AnimatedCard,
   ScrollParallax,
-  AmbientGlow,
   MOTION_EASE
 } from '../components/MotionSystem'
 import AetherFlowHero from '../components/AetherFlowHero'
-import PricingConfetti from '../components/PricingConfetti'
 import SEOHead from '../components/SEOHead'
 import AlertModal from '../components/ui/AlertModal'
 import ContactModal from '../components/ContactModal'
@@ -46,8 +44,6 @@ import {
   Calendar, 
   Users, 
   ShieldCheck, 
-  Zap,
-  Rocket, 
   CheckCircle2, 
   Lock, 
   ChevronDown, 
@@ -251,14 +247,8 @@ export default function Landing() {
             "Why We Built Paper5"
             ════════════════════════════════════════════════════════════════ */}
         <section id="origin" className="origin-purpose-section" aria-label="Origin and Purpose" style={{ position: 'relative', overflow: 'hidden' }}>
-          <ScrollParallax yRange={[-35, 35]} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-            <AmbientGlow color="rgba(59, 130, 246, 0.1)" size="520px" top="-160px" left="22%" />
-          </ScrollParallax>
           <div className="section-container" style={{ position: 'relative', zIndex: 1 }}>
             <div className="origin-header">
-              <ClipReveal>
-                <span className="origin-kicker">THE ORIGIN AND PURPOSE</span>
-              </ClipReveal>
               <FadeUp delay={0.1}>
                 <h2 className="origin-title">Why We Built Paper5</h2>
               </FadeUp>
@@ -343,11 +333,10 @@ export default function Landing() {
           <div className="section-container">
             <div className="outcome-editorial-header">
               <FadeLeft className="outcome-header-left">
-                <span className="section-kicker">PROBLEM &amp; OUTCOME</span>
                 <h2 className="section-title">Less Chasing. More Building.</h2>
               </FadeLeft>
               <FadeRight delay={0.12} className="outcome-header-desc">
-                Eliminate status roundtables, manual ticket triage, and diffuse accountability. Replace coordination drag with direct single ownership and automated visibility.
+                Replace status meetings with single-owner task accountability and live sprint visibility.
               </FadeRight>
             </div>
 
@@ -454,12 +443,11 @@ export default function Landing() {
         <section id="features" className="features-showcase-section ">
           <div className="section-container">
             <FadeUp className="section-header features-compact-header">
-              <span className="section-kicker">CORE PLATFORM CAPABILITIES</span>
               <h2 className="section-title">
                 Code Merges. Tasks Close.
               </h2>
               <p className="section-description">
-                Engineers work in their terminal and Git branches. Pull requests advance sprint deliverables automatically with staging proof attached.
+                Auto-sync GitHub pull requests to sprint deliverables with staging proof attached.
               </p>
             </FadeUp>
 
@@ -741,12 +729,11 @@ export default function Landing() {
         <section id="how-it-works" className="how-it-works-section ">
           <div className="section-container">
             <FadeUp className="section-header">
-              <span className="section-kicker">ONBOARDING PIPELINE</span>
               <h2 className="section-title">
                 Up and Running in Under Two Minutes.
               </h2>
               <p className="section-description">
-                A streamlined, friction-free deployment built for software dev agencies and studios that prioritize shipping client deliverables over tool maintenance.
+                Fast sprint workspace setup built for high-velocity software agencies and product studios.
               </p>
             </FadeUp>
 
@@ -855,13 +842,12 @@ export default function Landing() {
           <div className="section-container">
             <div className="outcome-editorial-header">
               <FadeLeft className="outcome-header-left">
-                <span className="section-kicker">DEVELOPER INTEGRATIONS</span>
                 <h2 className="section-title">
                   Connects Seamlessly with Your Existing Stack.
                 </h2>
               </FadeLeft>
               <FadeRight delay={0.12} className="outcome-header-desc">
-                Bring your client communication, calendars, GitHub repositories, and automated weekly digests into one command center.
+                Unify GitHub PRs, Slack, Discord, Google Calendar, and automated client sprint digests.
               </FadeRight>
             </div>
 
@@ -974,20 +960,13 @@ export default function Landing() {
             Compact 4-Item Icon Grid with Plain-Language Sentences
             ════════════════════════════════════════════════════════════════ */}
         <section id="trust" className="trust-architecture-section " style={{ position: 'relative', overflow: 'hidden' }}>
-          <ScrollParallax yRange={[-40, 40]} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-            <AmbientGlow color="rgba(16, 185, 129, 0.08)" size="480px" top="-140px" left="50%" />
-          </ScrollParallax>
           <div className="section-container" style={{ position: 'relative', zIndex: 1 }}>
             <FadeUp className="section-header">
-              <span className="section-kicker">ENGINEERING INTEGRITY & SECURITY</span>
               <h2 className="section-title">
                 Cryptographic Tenant Isolation & Security
               </h2>
-              <p className="section-subtitle-plain">
-                Your squad's projects and code metadata are mathematically segregated in PostgreSQL, so cross-tenant data access is strictly prevented.
-              </p>
               <p className="section-description-plain">
-                In plain terms: Every team's projects and code data live in their own private, locked database partition, protected by banking-grade encryption at rest and in transit.
+                PostgreSQL Row-Level Security, AES-256 encryption, and 2FA isolate every workspace by design.
               </p>
             </FadeUp>
 
@@ -1025,25 +1004,20 @@ export default function Landing() {
             ════════════════════════════════════════════════════════════════ */}
         <section
           id="launch-offer"
+          className="launch-offer-section"
           style={{
             position: 'relative',
-            overflow: 'hidden',
-            padding: '56px 24px',
-            textAlign: 'center',
-            background: 'linear-gradient(180deg, rgba(16, 185, 129, 0.06) 0%, rgba(59, 130, 246, 0.04) 100%)',
-            borderTop: '1px solid var(--border-soft, #EAECF6)',
-            borderBottom: '1px solid var(--border-soft, #EAECF6)'
+            overflow: 'hidden'
           }}
         >
-          <PricingConfetti targetId="launch-offer" />
-          <ScaleReveal scale={0.92} y={40} className="section-container" style={{ position: 'relative', zIndex: 2, maxWidth: '720px', margin: '0 auto' }}>
+          <ScaleReveal scale={0.92} y={40} className="section-container launch-offer-card" style={{ position: 'relative', zIndex: 2 }}>
             <h2
               style={{
                 fontSize: 'clamp(28px, 4vw, 40px)',
-                fontWeight: 800,
-                letterSpacing: '-0.03em',
+                fontWeight: 700,
+                letterSpacing: '-0.035em',
                 margin: '0 0 10px',
-                color: 'var(--text-primary, #1C1D2B)'
+                color: 'var(--p5-ink, #09090b)'
               }}
             >
               Free till 31st December 2026
@@ -1051,7 +1025,7 @@ export default function Landing() {
             <p
               style={{
                 fontSize: '16px',
-                color: 'var(--text-secondary, #6E7091)',
+                color: 'var(--p5-ink-muted, #52525b)',
                 margin: 0,
                 lineHeight: 1.6
               }}
@@ -1068,12 +1042,11 @@ export default function Landing() {
         <section id="pricing" className="pricing-section ">
           <div className="section-container">
             <FadeUp className="section-header">
-              <span className="section-kicker">TRANSPARENT PRICING</span>
               <h2 className="section-title">
                 Simple Plans. Free During Launch.
               </h2>
               <p className="section-description">
-                Experience the complete connected workspace with all features unlocked during our public launch. Pick the plan that fits your squad.
+                Flat team pricing for dev agencies—free with all features unlocked during launch.
               </p>
             </FadeUp>
 
@@ -1321,12 +1294,11 @@ export default function Landing() {
               {/* Left Column: Sticky Header */}
               <div className="faq-intro-column">
                 <FadeLeft className="sticky-faq-content">
-                  <span className="section-kicker">QUESTIONS & ANSWERS</span>
                   <h2 className="section-title">
                     Frequently Asked Questions.
                   </h2>
                   <p className="section-description">
-                    Everything you need to know about Paper5, GitHub development workflows, and team onboarding.
+                    Key answers on Paper5 sprints, GitHub sync, and agency onboarding.
                   </p>
                 </FadeLeft>
               </div>
@@ -1404,14 +1376,8 @@ export default function Landing() {
             Edge-to-edge black background from left to right + redesigned button
             ════════════════════════════════════════════════════════════════ */}
         <section className="final-cta-full-section" aria-label="Ready to Ship with Clarity" style={{ position: 'relative', overflow: 'hidden' }}>
-          <ScrollParallax yRange={[-45, 45]} scaleRange={[0.95, 1.08]} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-            <AmbientGlow color="rgba(59, 130, 246, 0.14)" size="560px" top="-160px" left="50%" />
-          </ScrollParallax>
           <div className="section-container" style={{ position: 'relative', zIndex: 1 }}>
             <StaggerContainer className="final-cta-content" staggerDelay={0.14}>
-              <StaggerItem className="final-cta-kicker" y={30}>
-                READY TO SHIP WITH CLARITY
-              </StaggerItem>
               <StaggerItem y={55} scale={0.94}>
                 <h2 className="final-cta-headline">
                   Bring Clarity to the Way Your Team Works.
@@ -1419,7 +1385,7 @@ export default function Landing() {
               </StaggerItem>
               <StaggerItem y={45}>
                 <p className="final-cta-subheadline">
-                  Give your agency one place to run weekly client sprints, auto-sync GitHub PRs, and share live progress without coordination drag.
+                  Run weekly client sprints and auto-sync GitHub PRs in one agency workspace.
                 </p>
               </StaggerItem>
               <StaggerItem className="final-cta-action-row" y={40} scale={0.92}>

@@ -142,6 +142,10 @@ export default function MarketingFooter({ hideCTA = false }) {
         </StaggerItem>
       </StaggerContainer>
       
+      <div className="footer-giant-wordmark" aria-hidden="true">
+        Paper5
+      </div>
+
       <FadeUp className="footer-bottom" y={30}>
         <div className="footer-bottom-content">
           <div className="footer-bottom-links">

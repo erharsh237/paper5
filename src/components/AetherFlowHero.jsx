@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react'
 import { ArrowRight } from 'lucide-react'
+import Paper5Logo from './Paper5Logo'
 import './AetherFlowHero.css'
 
 export default function AetherFlowHero({
@@ -147,7 +148,7 @@ export default function AetherFlowHero({
       const dark = isDarkMode()
 
       // Fill canvas background with Paper5 theme color
-      ctx.fillStyle = dark ? '#09090b' : '#f4f1ed'
+      ctx.fillStyle = dark ? '#09090b' : '#ffffff'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
 
       for (let i = 0; i < particles.length; i++) {
@@ -250,17 +251,20 @@ export default function AetherFlowHero({
 
       {/* Foreground Content — immediately visible for instant LCP */}
       <div className="aether-content">
+        <div className="aether-hero-logo">
+          <Paper5Logo size={68} alt="Paper5" />
+        </div>
+
         <h1
           className="aether-headline"
-          aria-label="Zero-input sprint workspace. Built for dev agencies."
+          aria-label="Client sprint workspace for dev agencies."
         >
           <span className="aether-headline-row1">
-            <span className="aether-word">Zero-input</span>{' '}
+            <span className="aether-word">Client</span>{' '}
             <span className="aether-word">sprint</span>{' '}
-            <span className="aether-word">workspace.</span>
+            <span className="aether-word">workspace</span>
           </span>
           <span className="aether-headline-row2">
-            <span className="aether-word">Built</span>{' '}
             <span className="aether-word">for</span>{' '}
             <span className="aether-word">dev</span>{' '}
             <span className="aether-word">agencies.</span>
@@ -268,7 +272,7 @@ export default function AetherFlowHero({
         </h1>
 
         <p className="aether-subtext">
-          Built for software dev agencies and studios (5–30 people). Auto-sync GitHub PRs, lock weekly client sprints, and send Friday Shipped Digests without status meetings.
+          Auto-sync GitHub PRs, lock sprint scope, and send weekly client digests.
         </p>
 
         <div className="aether-cta-row">

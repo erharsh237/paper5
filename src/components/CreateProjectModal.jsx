@@ -69,7 +69,7 @@ export default function CreateProjectModal({ existingCount, members = [], onClos
       <div className="modal-panel" style={{ maxWidth: '540px', width: '92%' }} role="dialog" aria-modal="true" aria-label="Create Project">
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div style={{ background: '#f4f1ed', padding: '6px', borderRadius: '8px', display: 'flex' }}>
+            <div style={{ background: '#ffffff', padding: '6px', borderRadius: '8px', display: 'flex' }}>
               <Sparkles size={18} color="#18181b" />
             </div>
             <div>

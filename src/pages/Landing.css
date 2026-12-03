@@ -1954,7 +1954,7 @@
    ────────────────────────────────────────────────────────────────────────── */
 .integrations-section {
   padding: 100px 0;
-  background: #f4f1ed;
+  background: #ffffff;
 }
 
 .integrations-split-layout {
@@ -2302,7 +2302,7 @@
    ────────────────────────────────────────────────────────────────────────── */
 .pricing-section {
   padding: 100px 0;
-  background: #f4f1ed;
+  background: #ffffff;
   scroll-margin-top: 88px;
 }
 
@@ -3445,12 +3445,12 @@
    ========================================================================== */
 
 .landing-page {
-  padding-top: 64px;
+  padding-top: 48px;
 }
 
 @media (max-width: 820px) {
   .landing-page {
-    padding-top: 56px;
+    padding-top: 44px;
   }
 }
 
@@ -3460,7 +3460,7 @@
   left: 0;
   right: 0;
   z-index: 1000;
-  height: 64px;
+  height: 48px;
   width: 100%;
   display: flex;
   align-items: center;
@@ -3469,7 +3469,12 @@
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.landing-nav.nav-hidden {
+  transform: translateY(-100%);
+  pointer-events: none;
 }
 
 [data-theme="dark"] .landing-nav {
@@ -3496,7 +3501,7 @@
 .nav-brand {
   display: flex !important;
   align-items: center !important;
-  gap: 10px;
+  gap: 8px;
   text-decoration: none;
   cursor: pointer;
   flex-shrink: 0;
@@ -3504,7 +3509,7 @@
 
 .nav-brand-text {
   font-family: var(--display, 'Outfit', var(--font-sans, sans-serif));
-  font-size: 17.5px;
+  font-size: 15.5px;
   font-weight: 800;
   letter-spacing: -0.03em;
   color: #09090b;
@@ -3530,17 +3535,24 @@
     flex-direction: row !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 12px;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .nav-links.desktop-only > li {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
   }
 
   .nav-actions.desktop-only {
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
-    gap: 12px;
+    gap: 10px;
     flex-shrink: 0;
   }
 }
@@ -3551,9 +3563,9 @@
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
   color: #52525b;
   text-decoration: none;
   background: transparent;
@@ -3591,10 +3603,10 @@
 
 .nav-fa-icon,
 .nav-link-icon-wrap svg {
-  width: 17px !important;
-  height: 17px !important;
+  width: 15px !important;
+  height: 15px !important;
   display: block !important;
-  font-size: 17px;
+  font-size: 15px;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
   fill: currentColor;
 }
@@ -3690,10 +3702,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 16px;
-  font-size: 13.5px;
+  padding: 6px 14px;
+  font-size: 12.5px;
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: 7px;
   cursor: pointer;
   text-decoration: none;
   border: 1px solid transparent;
@@ -3733,9 +3745,9 @@
   display: none !important;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
   border: 1px solid rgba(0, 0, 0, 0.1);
   background: transparent;
   color: #09090b;
@@ -3756,7 +3768,7 @@
 
 @media (max-width: 820px) {
   .landing-nav {
-    height: 56px;
+    height: 44px;
     max-width: 100vw;
     overflow-x: hidden;
   }
@@ -6272,18 +6284,17 @@
   color: var(--accent, #2563eb) !important;
 }
 
-/* ── Sticky Nav Highlight ── */
+/* ── Sticky Nav Highlight (keep button black) ── */
 .nav-sticky-cta {
-  background: var(--accent, #2563eb) !important;
+  background: #09090b !important;
   color: #ffffff !important;
-  border-color: var(--accent, #2563eb) !important;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
+  border-color: #09090b !important;
 }
 
 /* ── Section 2: Editorial Pillars (Reference Design) ── */
 .editorial-pillars-section {
   padding: 80px 0 96px 0;
-  background: var(--p5-canvas, #f4f1ed);
+  background: var(--p5-canvas, #ffffff);
   border-bottom: 1px solid var(--p5-hairline, #e5e0d8);
 }
 
@@ -8625,4 +8636,994 @@
   .footer-socials a:hover {
     transform: none;
   }
+}
+
+/* ==========================================================================
+   ANTIGRAVITY-INSPIRED MINIMALIST EDITORIAL REDESIGN (.landing-page)
+   Preserves all content, navbar, MotionSystem animations, Lenis smoothscroll,
+   and AetherFlowHero animated canvas background.
+   ========================================================================== */
+
+.landing-page {
+  background: #ffffff;
+  color: #09090b;
+}
+
+[data-theme="dark"] .landing-page {
+  background: #09090b;
+  color: #f4f4f5;
+}
+
+/* ── Global Editorial Typography & Centered Section Headers ── */
+.landing-page .section-container {
+  max-width: 1180px;
+}
+
+.landing-page .section-header,
+.landing-page .outcome-editorial-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 920px;
+  margin: 0 auto 56px auto;
+  padding-bottom: 0;
+  border-bottom: none;
+  gap: 14px;
+}
+
+.landing-page .outcome-header-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.landing-page .outcome-header-left .section-title,
+.landing-page .section-header .section-title {
+  text-align: center;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: clamp(32px, 4.2vw, 50px);
+  font-weight: 600;
+  letter-spacing: -0.038em;
+  line-height: 1.1;
+  color: #09090b;
+  margin: 0;
+}
+
+[data-theme="dark"] .landing-page .outcome-header-left .section-title,
+[data-theme="dark"] .landing-page .section-header .section-title {
+  color: #ffffff;
+}
+
+.landing-page .section-kicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 14px;
+  border-radius: 9999px;
+  background: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  font-family: var(--mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #52525b !important;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+[data-theme="dark"] .landing-page .section-kicker {
+  background: #18181b;
+  border-color: #27272a;
+  color: #a1a1aa !important;
+}
+
+.landing-page .section-description,
+.landing-page .outcome-header-desc,
+.landing-page .section-subtitle-plain,
+.landing-page .section-description-plain {
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: #52525b;
+  max-width: 780px;
+  margin: 0 auto;
+  text-align: center;
+  justify-self: center;
+}
+
+[data-theme="dark"] .landing-page .section-description,
+[data-theme="dark"] .landing-page .outcome-header-desc,
+[data-theme="dark"] .landing-page .section-subtitle-plain,
+[data-theme="dark"] .landing-page .section-description-plain {
+  color: #a1a1aa;
+}
+
+/* Pill Buttons Across Landing */
+.landing-page .btn-primary,
+.landing-page .btn-ghost {
+  border-radius: 9999px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.landing-page .btn-primary {
+  background: #09090b;
+  color: #ffffff;
+  border: 1px solid #09090b;
+}
+
+.landing-page .btn-primary:hover {
+  background: #18181b;
+  border-color: #18181b;
+}
+
+.landing-page .btn-ghost {
+  background: #ffffff;
+  color: #09090b;
+  border: 1px solid #e4e4e7;
+}
+
+.landing-page .btn-ghost:hover {
+  background: #f4f4f5;
+  border-color: #d4d4d8;
+}
+
+[data-theme="dark"] .landing-page .btn-primary {
+  background: #ffffff;
+  color: #09090b;
+  border-color: #ffffff;
+}
+
+[data-theme="dark"] .landing-page .btn-ghost {
+  background: #18181b;
+  color: #ffffff;
+  border-color: #27272a;
+}
+
+/* ── 1. Origin & Purpose: Dark Rounded Showcase Frame on White Canvas ── */
+.landing-page .origin-purpose-section {
+  background: #ffffff;
+  border: none;
+  padding: 28px 24px 88px;
+}
+
+[data-theme="dark"] .landing-page .origin-purpose-section {
+  background: #09090b;
+}
+
+.landing-page .origin-purpose-section .section-container {
+  background: #0b0c10;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 28px;
+  padding: 76px 56px;
+  box-shadow: 0 28px 64px -24px rgba(0, 0, 0, 0.24);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .landing-page .origin-purpose-section .section-container {
+  background: #101116;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.landing-page .origin-header {
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto 52px auto;
+}
+
+.landing-page .origin-kicker {
+  display: inline-flex;
+  padding: 5px 14px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #a1a1aa;
+  margin-bottom: 16px;
+}
+
+.landing-page .origin-title {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 600;
+  font-size: clamp(32px, 4vw, 46px);
+  letter-spacing: -0.035em;
+}
+
+.landing-page .origin-narrative-grid {
+  gap: 20px;
+}
+
+.landing-page .origin-column {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 22px;
+  padding: 28px;
+}
+
+.landing-page .origin-column-rule {
+  margin-bottom: 20px;
+  height: 1px;
+}
+
+/* ── 2. Problem & Outcome: Airy Rounded Surface & Elevated Tiles ── */
+.landing-page .outcome-section {
+  background: #ffffff;
+  border: none;
+  padding: 88px 0;
+}
+
+[data-theme="dark"] .landing-page .outcome-section {
+  background: #09090b;
+}
+
+.landing-page .outcome-editorial-grid {
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 28px;
+  padding: 24px;
+  gap: 20px;
+}
+
+[data-theme="dark"] .landing-page .outcome-editorial-grid {
+  background: #111115;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.landing-page .outcome-ledger {
+  border-radius: 20px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  padding: 24px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="dark"] .landing-page .outcome-ledger {
+  background: #16161b;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.landing-page .outcome-spec-grid {
+  border: none;
+  background: transparent;
+  gap: 14px;
+}
+
+.landing-page .outcome-spec-cell {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.025);
+  overflow: hidden;
+}
+
+.landing-page .outcome-spec-cell::before {
+  display: none;
+}
+
+.landing-page .outcome-spec-cell:hover {
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 14px 32px -16px rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="dark"] .landing-page .outcome-spec-cell {
+  background: #16161b;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ── 3. Core Capabilities: Pill Tabs + Soft Ambient Glow Showcase Card ── */
+.landing-page .features-showcase-section {
+  background: #ffffff;
+  border: none;
+  padding: 96px 0;
+}
+
+[data-theme="dark"] .landing-page .features-showcase-section {
+  background: #09090b;
+}
+
+.landing-page .features-tab-nav {
+  gap: 8px;
+  margin-bottom: 36px;
+}
+
+.landing-page .feature-tab-btn {
+  border-radius: 9999px;
+  padding: 9px 20px;
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  color: #52525b;
+}
+
+.landing-page .feature-tab-btn.active {
+  background: #09090b;
+  color: #ffffff;
+  border-color: #09090b;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .landing-page .feature-tab-btn {
+  background: #141418;
+  border-color: #27272a;
+  color: #a1a1aa;
+}
+
+[data-theme="dark"] .landing-page .feature-tab-btn.active {
+  background: #ffffff;
+  color: #09090b;
+  border-color: #ffffff;
+}
+
+.landing-page .feature-panel-card {
+  border-radius: 28px;
+  padding: 52px;
+  max-width: 1180px;
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="dark"] .landing-page .feature-panel-card {
+  background: #111115;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+.landing-page .visual-terminal-box,
+.landing-page .visual-surface-box {
+  border-radius: 20px;
+}
+
+/* ── 4. Onboarding Pipeline: Clean Rounded Showcase Cards ── */
+.landing-page .how-it-works-section {
+  background: #ffffff;
+  border: none;
+  padding: 96px 0;
+}
+
+[data-theme="dark"] .landing-page .how-it-works-section {
+  background: #09090b;
+}
+
+.landing-page .workflow-cards-grid {
+  max-width: 1180px;
+  gap: 20px;
+}
+
+.landing-page .workflow-card {
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: none;
+}
+
+.landing-page .workflow-card:hover {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.14);
+}
+
+[data-theme="dark"] .landing-page .workflow-card {
+  background: #111115;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .landing-page .workflow-card:hover {
+  background: #16161b;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.landing-page .workflow-micro-ui {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+[data-theme="dark"] .landing-page .workflow-micro-ui {
+  background: #18181d;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ── 5. Developer Integrations: Rounded Bento Grid ── */
+.landing-page .integrations-bento-section {
+  background: #ffffff;
+  border: none;
+  padding: 96px 0;
+}
+
+[data-theme="dark"] .landing-page .integrations-bento-section {
+  background: #09090b;
+}
+
+.landing-page .int-bento-card {
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 24px;
+  padding: 28px;
+}
+
+.landing-page .int-bento-card:hover {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.12);
+}
+
+.landing-page .int-bento--api,
+.landing-page .int-bento--api:hover {
+  background: #0b0c10;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .landing-page .int-bento-card {
+  background: #111115;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .landing-page .int-bento--api {
+  background: #07080b;
+}
+
+.landing-page .app-card-icon {
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  color: #09090b;
+}
+
+[data-theme="dark"] .landing-page .app-card-icon {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+/* ── 6. Security Architecture: Clean Obsidian Showcase Card ── */
+.landing-page .trust-architecture-section {
+  background: #ffffff;
+  border: none;
+  padding: 36px 24px 96px;
+}
+
+[data-theme="dark"] .landing-page .trust-architecture-section {
+  background: #09090b;
+}
+
+.landing-page .trust-architecture-section .section-container {
+  background: #0b0c10;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 28px;
+  padding: 76px 52px;
+  box-shadow: 0 20px 48px -24px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+.landing-page .trust-architecture-section .section-kicker {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #cbd5e1 !important;
+}
+
+.landing-page .trust-architecture-section .section-title {
+  color: #ffffff;
+}
+
+.landing-page .trust-architecture-section .section-subtitle-plain,
+.landing-page .trust-architecture-section .section-description-plain {
+  color: #cbd5e1;
+}
+
+.landing-page .security-compact-grid {
+  max-width: 1080px;
+  gap: 16px;
+}
+
+.landing-page .security-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  padding: 26px 22px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.landing-page .security-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.landing-page .security-card-icon {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border-radius: 12px;
+}
+
+.landing-page .security-card h3 {
+  color: #ffffff;
+}
+
+.landing-page .security-card p {
+  color: #cbd5e1;
+}
+
+/* ── 7. Launch Banner & Pricing Section ── */
+.landing-page #launch-offer.launch-offer-section {
+  background: #f7f7f9;
+  padding: 0 !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  text-align: center;
+  width: 100%;
+}
+
+[data-theme="dark"] .landing-page #launch-offer.launch-offer-section {
+  background: #111115;
+  border-top-color: rgba(255, 255, 255, 0.08);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.landing-page .launch-offer-card {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 52px 24px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+}
+
+[data-theme="dark"] .landing-page .launch-offer-card {
+  background: transparent;
+  border: none;
+}
+
+.landing-page .pricing-section {
+  background: #ffffff;
+  border: none;
+  padding: 72px 0 96px;
+}
+
+[data-theme="dark"] .landing-page .pricing-section {
+  background: #09090b;
+}
+
+.landing-page .pricing-grid {
+  max-width: 1180px;
+  gap: 20px;
+}
+
+.landing-page .pricing-card {
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 24px;
+  padding: 36px 30px;
+}
+
+.landing-page .pricing-card:hover {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 20px 44px -22px rgba(0, 0, 0, 0.14);
+}
+
+.landing-page .pricing-card.recommended {
+  background: #ffffff;
+  border: 2px solid #09090b;
+  box-shadow: 0 20px 48px -20px rgba(0, 0, 0, 0.14);
+}
+
+[data-theme="dark"] .landing-page .pricing-card {
+  background: #111115;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .landing-page .pricing-card.recommended {
+  background: #16161b;
+  border-color: #ffffff;
+}
+
+.landing-page .recommended-badge {
+  background: #09090b;
+  color: #ffffff;
+  border-radius: 9999px;
+}
+
+[data-theme="dark"] .landing-page .recommended-badge {
+  background: #ffffff;
+  color: #09090b;
+}
+
+.landing-page .tier-launch-active .currency,
+.landing-page .tier-launch-active .amount {
+  color: #09090b;
+}
+
+[data-theme="dark"] .landing-page .tier-launch-active .currency,
+[data-theme="dark"] .landing-page .tier-launch-active .amount {
+  color: #ffffff;
+}
+
+.landing-page .pricing-launch-policy-box {
+  border-radius: 20px;
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="dark"] .landing-page .pricing-launch-policy-box {
+  background: #111115;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ── 8. FAQ Section ── */
+.landing-page .faq-section {
+  background: #ffffff;
+  border: none;
+  padding: 88px 0 96px;
+}
+
+[data-theme="dark"] .landing-page .faq-section {
+  background: #09090b;
+}
+
+.landing-page .faq-two-col-layout {
+  gap: 56px;
+}
+
+.landing-page .faq-intro-column .sticky-faq-content {
+  text-align: left;
+  align-items: flex-start;
+}
+
+.landing-page .faq-intro-column .section-title {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: clamp(30px, 3.6vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  color: #09090b;
+}
+
+[data-theme="dark"] .landing-page .faq-intro-column .section-title {
+  color: #ffffff;
+}
+
+.landing-page .faq-intro-column .section-description {
+  text-align: left;
+  margin: 14px 0 0 0;
+}
+
+.landing-page .faq-item {
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 18px;
+}
+
+.landing-page .faq-item.open {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="dark"] .landing-page .faq-item {
+  background: #111115;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .landing-page .faq-item.open {
+  background: #16161b;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.landing-page .faq-contact-card {
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 22px;
+  padding: 28px;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .landing-page .faq-contact-card {
+  background: #111115;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ── 9. Final CTA: Large Rounded Dark Card Above Footer ── */
+.landing-page .final-cta-full-section {
+  background: #ffffff !important;
+  border: none !important;
+  padding: 24px 24px 96px !important;
+}
+
+[data-theme="dark"] .landing-page .final-cta-full-section {
+  background: #09090b !important;
+}
+
+.landing-page .final-cta-full-section::before {
+  display: none;
+}
+
+.landing-page .final-cta-full-section .section-container {
+  position: relative;
+  max-width: 1180px;
+  background: #0b0c10;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 28px;
+  padding: 88px 48px;
+  overflow: hidden;
+  box-shadow: 0 28px 64px -24px rgba(0, 0, 0, 0.28);
+}
+
+.landing-page .final-cta-headline {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.038em !important;
+}
+
+.landing-page .final-cta-subheadline {
+  font-size: 15.5px !important;
+  max-width: 760px !important;
+  line-height: 1.55 !important;
+}
+
+.landing-page .final-cta-action-btn {
+  border-radius: 9999px !important;
+  background: #ffffff !important;
+  color: #09090b !important;
+  padding: 14px 28px !important;
+  font-weight: 600 !important;
+  border: 1px solid #ffffff !important;
+}
+
+.landing-page .final-cta-action-btn:hover {
+  background: #f4f4f5 !important;
+}
+
+/* ── 10. Editorial Minimalist Footer + Oversized Brand Wordmark ── */
+.landing-footer {
+  background: #ffffff;
+  border-top: 1px solid #ececef;
+  padding: 72px 24px 36px 24px;
+}
+
+[data-theme="dark"] .landing-footer {
+  background: #09090b;
+  border-top-color: #1f1f23;
+}
+
+.footer-giant-wordmark {
+  max-width: 1180px;
+  margin: 24px auto 32px auto;
+  text-align: center;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: clamp(72px, 16vw, 220px);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 0.88;
+  color: #09090b;
+  user-select: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+[data-theme="dark"] .footer-giant-wordmark {
+  color: #ffffff;
+}
+
+/* ── Responsive Polish for Rounded Showcase Frames ── */
+@media (max-width: 900px) {
+  .landing-page .origin-purpose-section .section-container,
+  .landing-page .trust-architecture-section .section-container,
+  .landing-page .final-cta-full-section .section-container,
+  .landing-page .feature-panel-card {
+    padding: 48px 24px;
+    border-radius: 22px;
+  }
+}
+
+@media (max-width: 768px) {
+  .landing-page .origin-purpose-section,
+  .landing-page .trust-architecture-section,
+  .landing-page .final-cta-full-section {
+    padding: 20px 16px 56px !important;
+  }
+
+  .landing-page .origin-purpose-section .section-container,
+  .landing-page .trust-architecture-section .section-container,
+  .landing-page .final-cta-full-section .section-container {
+    padding: 40px 20px !important;
+    border-radius: 20px !important;
+  }
+
+  .landing-page .outcome-editorial-grid {
+    padding: 14px;
+    border-radius: 20px;
+  }
+
+  .landing-page .feature-panel-card {
+    grid-template-columns: 1fr;
+    padding: 28px 20px;
+    gap: 28px;
+    border-radius: 22px;
+  }
+
+  .landing-page .origin-column.mobile-hidden,
+  .landing-page .origin-column.mobile-visible {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 16px !important;
+    padding: 20px !important;
+  }
+
+  .landing-page .security-card {
+    border-radius: 16px !important;
+    padding: 16px 14px !important;
+  }
+
+  .landing-page .pricing-card,
+  .landing-page .workflow-card {
+    border-radius: 20px !important;
+  }
+
+  .landing-page .launch-offer-card {
+    padding: 40px 20px;
+    border-radius: 0;
+  }
+
+  .footer-giant-wordmark {
+    margin: 16px auto 24px auto;
+  }
+}
+
+/* ── Resources Icon Submenu Mega-Dropdown (Antigravity Reference Layout) ── */
+@keyframes resourcesDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.resources-submenu-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.1);
+  z-index: 999;
+  animation: resourcesDropdownIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+[data-theme="dark"] .resources-submenu-panel {
+  background: #09090b;
+  border-top-color: rgba(255, 255, 255, 0.08);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.6);
+}
+
+.resources-submenu-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 36px 24px 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+}
+
+.resources-submenu-lead p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  color: #09090b;
+}
+
+[data-theme="dark"] .resources-submenu-lead p {
+  color: #f4f4f5;
+}
+
+.resources-submenu-links {
+  border-left: 1px solid rgba(0, 0, 0, 0.07);
+  padding-left: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 340px;
+}
+
+[data-theme="dark"] .resources-submenu-links {
+  border-left-color: rgba(255, 255, 255, 0.08);
+}
+
+.resources-submenu-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #52525b;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.resources-submenu-link:hover,
+.resources-submenu-link.active {
+  background: #f4f4f5;
+  color: #09090b;
+}
+
+.resources-submenu-link.active {
+  font-weight: 600;
+}
+
+[data-theme="dark"] .resources-submenu-link {
+  color: #a1a1aa;
+}
+
+[data-theme="dark"] .resources-submenu-link:hover,
+[data-theme="dark"] .resources-submenu-link.active {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+/* Mobile Drawer Resources Accordion */
+.mobile-resources-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-resources-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #f4f4f5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-resources-submenu {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0 10px 14px;
+  border-bottom: 1px solid #f4f4f5;
+  gap: 2px;
+}
+
+.mobile-drawer-sublink {
+  font-size: 15.5px;
+  font-weight: 500;
+  color: #52525b;
+  text-decoration: none;
+  padding: 8px 0;
+}
+
+.mobile-drawer-sublink.active {
+  color: #09090b;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .mobile-resources-trigger,
+[data-theme="dark"] .mobile-resources-submenu {
+  border-bottom-color: #27272a;
+}
+
+[data-theme="dark"] .mobile-drawer-sublink {
+  color: #a1a1aa;
+}
+
+[data-theme="dark"] .mobile-drawer-sublink.active {
+  color: #ffffff;
 }

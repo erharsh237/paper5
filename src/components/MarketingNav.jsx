@@ -1,54 +1,369 @@
-import ThemeToggle from './ThemeToggle'
-import { useState, useEffect } from 'react'
-import { useNavigate, Link, useLocation } from 'react-router-dom'
-import { useAuth } from '../lib/AuthContext'
-import ContactModal from './ContactModal'
-import { ArrowRight, Menu, X, ChevronDown, User, LogOut } from 'lucide-react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowRight, Menu, X, ChevronDown, LogOut } from 'lucide-react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { 
-  faHouse, 
-  faLayerGroup, 
-  faPlug, 
-  faTag, 
-  faBookOpen, 
-  faCircleInfo, 
-  faEnvelope, 
-  faShieldHalved 
+import {
+  faHouse,
+  faLayerGroup,
+  faPlug,
+  faTag,
+  faFolderOpen
 } from '@fortawesome/free-solid-svg-icons'
-import Paper5Logo from './Paper5Logo'
-import '../pages/Landing.css'
+import { useAuth } from '../lib/AuthContext'
 import { getDomainConfig, getAppUrl, getMainUrl } from '../lib/domain'
-import { safeRedirect } from '../lib/safeRedirect'
 import { prefetchRoute } from '../lib/routePrefetch'
 import { smoothScrollTo, scrollToHome, scrollToPricing } from '../lib/smoothScroll'
+import ThemeToggle from './ThemeToggle'
+import Paper5Logo from './Paper5Logo'
+import ContactModal from './ContactModal'
+import '../pages/Landing.css'
+
+const PRIMARY_NAV_LINKS = [
+  { label: 'Home', path: '/', exact: true, icon: faHouse },
+  { label: 'Features', path: '/features', icon: faLayerGroup },
+  { label: 'Integrations', path: '/product-integrations', icon: faPlug },
+  { label: 'Pricing', path: '/#pricing', isAnchor: true, anchorId: 'pricing', icon: faTag }
+]
+
+const RESOURCE_LINKS = [
+  { label: 'Documentation', path: '/docs' },
+  { label: 'About', path: '/about' },
+  { label: 'Contact', path: '/contact' },
+  { label: 'Privacy', path: '/privacy' }
+]
+
+const SCROLL_HIDE_THRESHOLD = 48
+const SCROLL_DELTA_THRESHOLD = 6
+const RESOURCES_CLOSE_DELAY_MS = 140
+
+/**
+ * Renders either an internal React Router Link or a cross-subdomain anchor,
+ * with automatic route prefetching and optional anchor click interception.
+ */
+function NavDestinationLink({
+  to,
+  isAppSubdomain,
+  isActive = false,
+  className = '',
+  ariaLabel,
+  onClick,
+  children
+}) {
+  const sharedProps = {
+    className,
+    'aria-label': ariaLabel,
+    'aria-current': isActive ? 'page' : undefined
+  }
+
+  if (isAppSubdomain) {
+    return (
+      <a href={getMainUrl(to)} onClick={onClick} {...sharedProps}>
+        {children}
+      </a>
+    )
+  }
+
+  return (
+    <Link
+      to={to}
+      onClick={onClick}
+      onMouseEnter={() => prefetchRoute(to)}
+      onFocus={() => prefetchRoute(to)}
+      onTouchStart={() => prefetchRoute(to)}
+      {...sharedProps}
+    >
+      {children}
+    </Link>
+  )
+}
+
+function ProfileMenu({ user, onLogout }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false)
+      }
+    }
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') setIsOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    window.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      window.removeEventListener('keydown', handleEscape)
+    }
+  }, [isOpen])
+
+  const initial = (user.displayName || user.email || 'U')[0].toUpperCase()
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <a
+        href={getAppUrl('/workspace')}
+        className="btn-primary btn-sm"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
+          padding: '6px 13px',
+          fontSize: '12.5px',
+          textDecoration: 'none'
+        }}
+      >
+        <span>Go to Workspace</span>
+        <ArrowRight size={13} aria-hidden="true" />
+      </a>
+
+      <div ref={containerRef} style={{ position: 'relative' }}>
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '5px',
+            background: 'var(--bg-layer-2)',
+            border: '1px solid var(--border)',
+            padding: '3px 7px 3px 3px',
+            borderRadius: '100px',
+            cursor: 'pointer'
+          }}
+          aria-label="User profile menu"
+          aria-expanded={isOpen}
+          aria-haspopup="menu"
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              width: '22px',
+              height: '22px',
+              borderRadius: '50%',
+              background: '#000000',
+              color: '#ffffff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 700,
+              fontSize: '11px'
+            }}
+          >
+            {initial}
+          </span>
+          <ChevronDown size={14} color="var(--text-secondary)" aria-hidden="true" />
+        </button>
+
+        {isOpen && (
+          <div
+            role="menu"
+            style={{
+              position: 'absolute',
+              top: '100%',
+              right: 0,
+              marginTop: '8px',
+              background: 'var(--bg-panel)',
+              border: '1px solid var(--border)',
+              borderRadius: '10px',
+              padding: '6px',
+              minWidth: '180px',
+              boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
+              zIndex: 100
+            }}
+          >
+            <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--border-subtle)', marginBottom: '4px' }}>
+              <div
+                style={{
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  color: 'var(--text-primary)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {user.displayName || user.email}
+              </div>
+              <div style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>Active User</div>
+            </div>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setIsOpen(false)
+                onLogout()
+              }}
+              style={{
+                width: '100%',
+                textAlign: 'left',
+                padding: '8px 10px',
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--accent-critical)',
+                fontSize: '13px',
+                fontWeight: 500,
+                cursor: 'pointer',
+                borderRadius: '6px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              <LogOut size={14} aria-hidden="true" />
+              <span>Sign out</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ResourcesMegaMenu({
+  isAppSubdomain,
+  pathname,
+  onMouseEnter,
+  onMouseLeave,
+  onSelect
+}) {
+  return (
+    <div
+      id="resources-submenu"
+      className="resources-submenu-panel"
+      role="region"
+      aria-label="Resources submenu"
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
+      <div className="resources-submenu-inner">
+        <div className="resources-submenu-lead">
+          <p>Everything you need to stay up-to-date and get help</p>
+        </div>
+        <ul className="resources-submenu-links" style={{ listStyle: 'none', margin: 0 }}>
+          {RESOURCE_LINKS.map((subItem) => {
+            const isActive = pathname.startsWith(subItem.path)
+            return (
+              <li key={subItem.path}>
+                <NavDestinationLink
+                  to={subItem.path}
+                  isAppSubdomain={isAppSubdomain}
+                  isActive={isActive}
+                  onClick={onSelect}
+                  className={`resources-submenu-link ${isActive ? 'active' : ''}`}
+                >
+                  <span>{subItem.label}</span>
+                </NavDestinationLink>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </div>
+  )
+}
 
 export default function MarketingNav() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const { isAppSubdomain } = getDomainConfig()
-  const [showProfileMenu, setShowProfileMenu] = useState(false)
+
   const [isContactOpen, setIsContactOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [isScrolled, setIsScrolled] = useState(false)
-  const [isPastHero, setIsPastHero] = useState(false)
-  const location = useLocation()
+  const [isResourcesOpen, setIsResourcesOpen] = useState(false)
+  const [isMobileResourcesOpen, setIsMobileResourcesOpen] = useState(false)
+  const [isNavVisible, setIsNavVisible] = useState(true)
 
+  const lastScrollYRef = useRef(0)
+  const headerRef = useRef(null)
+  const resourcesCloseTimerRef = useRef(null)
+
+  const openResourcesMenu = useCallback(() => {
+    if (resourcesCloseTimerRef.current) {
+      clearTimeout(resourcesCloseTimerRef.current)
+      resourcesCloseTimerRef.current = null
+    }
+    setIsResourcesOpen(true)
+  }, [])
+
+  const scheduleCloseResourcesMenu = useCallback(() => {
+    if (resourcesCloseTimerRef.current) clearTimeout(resourcesCloseTimerRef.current)
+    resourcesCloseTimerRef.current = setTimeout(() => {
+      setIsResourcesOpen(false)
+    }, RESOURCES_CLOSE_DELAY_MS)
+  }, [])
+
+  // Close menus on route change
   useEffect(() => {
+    setIsResourcesOpen(false)
+    setIsMobileResourcesOpen(false)
+    setIsMobileMenuOpen(false)
+  }, [location.pathname, location.hash])
+
+  // Global keyboard (Escape) and outside-click dismissal
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsResourcesOpen(false)
+        setIsMobileMenuOpen(false)
+      }
+    }
+    const handleOutsideClick = (e) => {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        setIsResourcesOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('mousedown', handleOutsideClick)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('mousedown', handleOutsideClick)
+      if (resourcesCloseTimerRef.current) clearTimeout(resourcesCloseTimerRef.current)
+    }
+  }, [])
+
+  // Smart scroll-direction navbar visibility: hide on scroll down, show on scroll up
+  useEffect(() => {
+    lastScrollYRef.current = window.scrollY || 0
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 40)
-      setIsPastHero(window.scrollY > 540)
+      const currentY = window.scrollY || 0
+      const delta = currentY - lastScrollYRef.current
+
+      if (currentY <= SCROLL_HIDE_THRESHOLD) {
+        setIsNavVisible(true)
+      } else if (delta > SCROLL_DELTA_THRESHOLD) {
+        setIsNavVisible(false)
+        setIsResourcesOpen(false)
+      } else if (delta < -SCROLL_DELTA_THRESHOLD) {
+        setIsNavVisible(true)
+      }
+
+      lastScrollYRef.current = currentY
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
     handleScroll()
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
+  // Lock body scroll while mobile drawer is open
+  useEffect(() => {
+    document.body.style.overflow = isMobileMenuOpen ? 'hidden' : ''
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isMobileMenuOpen])
+
+  const isLandingOrPricing =
+    location.pathname === '/' || location.pathname === '' || location.pathname === '/pricing'
+
   const handleGetStarted = () => {
     window.location.href = getAppUrl('/signup')
   }
 
   const handleHomeClick = (e) => {
-    const isLandingOrPricing = location.pathname === '/' || location.pathname === '' || location.pathname === '/pricing'
     if (isLandingOrPricing) {
       if (e) e.preventDefault()
       scrollToHome({ duration: 850 })
@@ -58,487 +373,313 @@ export default function MarketingNav() {
     }
   }
 
-  const handlePricingClick = (e) => {
-    const isLandingOrPricing = location.pathname === '/' || location.pathname === '' || location.pathname === '/pricing'
+  const handlePricingClick = (e, { deferForDrawer = false } = {}) => {
     if (isLandingOrPricing) {
       if (e) e.preventDefault()
-      scrollToPricing({ duration: 900 })
-      if (window.location.hash !== '#pricing') {
-        window.history.pushState('', document.title, '/#pricing')
+      const runScroll = () => {
+        scrollToPricing({ duration: 900 })
+        if (window.location.hash !== '#pricing') {
+          window.history.pushState('', document.title, '/#pricing')
+          if (deferForDrawer) window.dispatchEvent(new Event('hashchange'))
+        }
       }
-    } else {
+      if (deferForDrawer) {
+        setTimeout(runScroll, 80)
+      } else {
+        runScroll()
+      }
+    } else if (!isAppSubdomain) {
       if (e) e.preventDefault()
       navigate('/#pricing')
     }
   }
 
-  const handleAnchorClick = (e, anchorId) => {
+  const handleAnchorClick = (e, anchorId, options) => {
     if (anchorId === 'pricing') {
-      handlePricingClick(e)
+      handlePricingClick(e, options)
       return
     }
-    const isLandingOrPricing = location.pathname === '/' || location.pathname === '' || location.pathname === '/pricing'
     if (isLandingOrPricing) {
       if (e) e.preventDefault()
       smoothScrollTo(anchorId, { offset: -84, duration: 850 })
       window.history.pushState('', document.title, `#${anchorId}`)
-    } else {
+    } else if (!isAppSubdomain) {
       if (e) e.preventDefault()
       navigate(`/#${anchorId}`)
     }
   }
 
-  useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [isMobileMenuOpen])
-
-  const navLinks = [
-    { label: 'Home', path: '/', exact: true, icon: faHouse },
-    { label: 'Features', path: '/features', icon: faLayerGroup },
-    { label: 'Integrations', path: '/product-integrations', icon: faPlug },
-    { label: 'Pricing', path: '/#pricing', isAnchor: true, anchorId: 'pricing', icon: faTag },
-    { label: 'Documentation', path: '/docs', icon: faBookOpen },
-    { label: 'About', path: '/about', icon: faCircleInfo },
-    { label: 'Contact', path: '/contact', icon: faEnvelope },
-    { label: 'Privacy', path: '/privacy', icon: faShieldHalved }
-  ]
-
   const isLinkActive = (item) => {
-    if (item.isAnchor) return location.hash === `#${item.anchorId || 'pricing'}`
-    if (item.exact) return (location.pathname === '/' || location.pathname === '') && !location.hash
+    if (item.isAnchor) {
+      return location.pathname === '/pricing' || location.hash === `#${item.anchorId || 'pricing'}`
+    }
+    if (item.exact) {
+      return (location.pathname === '/' || location.pathname === '') && !location.hash
+    }
     return location.pathname.startsWith(item.path)
   }
 
-  const isLandingPage = (location.pathname === '/' || location.pathname === '') && !location.hash
-  const isOnLandingHero = isLandingPage && !isScrolled
+  const isResourcesActive = RESOURCE_LINKS.some((item) => location.pathname.startsWith(item.path))
 
   return (
     <>
-      <nav 
-        className="landing-nav" 
-        role="navigation" 
-        aria-label="Main Navigation"
+      <header
+        ref={headerRef}
+        className={`landing-nav ${!isNavVisible && !isMobileMenuOpen ? 'nav-hidden' : ''}`}
       >
         <div className="nav-container">
-          {/* Logo & Brand */}
-          {isAppSubdomain ? (
-            <a href={getMainUrl('/')} className="nav-brand">
-              <Paper5Logo size={28} decorative />
-              <span className="nav-brand-text">
-                PAPER5
-              </span>
-            </a>
-          ) : (
-            <Link to="/" onClick={handleHomeClick} className="nav-brand">
-              <Paper5Logo size={28} decorative />
-              <span className="nav-brand-text">
-                PAPER5
-              </span>
-            </Link>
-          )}
+          {/* Brand Logo + Wordmark */}
+          <NavDestinationLink
+            to="/"
+            isAppSubdomain={isAppSubdomain}
+            onClick={isAppSubdomain ? undefined : handleHomeClick}
+            className="nav-brand"
+            ariaLabel="Paper5 home"
+          >
+            <Paper5Logo size={22} decorative />
+            <span className="nav-brand-text">PAPER5</span>
+          </NavDestinationLink>
 
-          {/* Desktop Icon Navigation with Tooltips */}
-          <div className="nav-links desktop-only" aria-label="Main Navigation">
-            {navLinks.map((item) => {
-              const linkContent = (
-                <>
-                  <FontAwesomeIcon icon={item.icon} className="nav-fa-icon" />
-                  <span className="nav-tooltip" role="tooltip">{item.label}</span>
-                </>
-              )
+          {/* Desktop Icon Navigation */}
+          <nav className="desktop-only" aria-label="Main Navigation">
+            <ul className="nav-links desktop-only">
+              {PRIMARY_NAV_LINKS.map((item) => {
+                const active = isLinkActive(item)
+                const destination = item.isAnchor && isAppSubdomain ? '/pricing' : item.path
+                const clickHandler = item.isAnchor
+                  ? (isAppSubdomain ? undefined : (e) => handleAnchorClick(e, item.anchorId))
+                  : (item.path === '/' && !isAppSubdomain ? handleHomeClick : undefined)
 
-              if (item.isAnchor) {
-                return isAppSubdomain ? (
-                  <a
-                    key={item.label}
-                    href={getMainUrl(item.path)}
-                    className={`nav-link-icon-wrap ${isLinkActive(item) ? "active" : ""}`}
-                    aria-label={item.label}
-                    title={item.label}
-                  >
-                    {linkContent}
-                  </a>
-                ) : (
-                  <a
-                    key={item.label}
-                    href={item.path}
-                    onClick={(e) => handleAnchorClick(e, item.anchorId)}
-                    className={`nav-link-icon-wrap ${isLinkActive(item) ? "active" : ""}`}
-                    aria-label={item.label}
-                    title={item.label}
-                  >
-                    {linkContent}
-                  </a>
+                return (
+                  <li key={item.label}>
+                    <NavDestinationLink
+                      to={destination}
+                      isAppSubdomain={isAppSubdomain}
+                      isActive={active}
+                      onClick={clickHandler}
+                      className={`nav-link-icon-wrap ${active ? 'active' : ''}`}
+                      ariaLabel={item.label}
+                    >
+                      <FontAwesomeIcon icon={item.icon} className="nav-fa-icon" aria-hidden="true" />
+                      <span className="nav-tooltip" aria-hidden="true">{item.label}</span>
+                    </NavDestinationLink>
+                  </li>
                 )
-              }
+              })}
 
-              return isAppSubdomain ? (
-                <a
-                  key={item.label}
-                  href={getMainUrl(item.path)}
-                  className={`nav-link-icon-wrap ${isLinkActive(item) ? "active" : ""}`}
-                  aria-label={item.label}
-                  title={item.label}
+              <li>
+                <button
+                  type="button"
+                  className={`nav-link-icon-wrap ${isResourcesActive || isResourcesOpen ? 'active' : ''}`}
+                  aria-label="Resources"
+                  aria-expanded={isResourcesOpen}
+                  aria-haspopup="true"
+                  aria-controls="resources-submenu"
+                  onClick={() => setIsResourcesOpen((prev) => !prev)}
+                  onMouseEnter={openResourcesMenu}
+                  onMouseLeave={scheduleCloseResourcesMenu}
                 >
-                  {linkContent}
-                </a>
-              ) : (
-                <Link
-                  key={item.label}
-                  to={item.path}
-                  onMouseEnter={() => prefetchRoute(item.path)}
-                  onFocus={() => prefetchRoute(item.path)}
-                  onTouchStart={() => prefetchRoute(item.path)}
-                  onClick={item.path === '/' ? handleHomeClick : undefined}
-                  className={`nav-link-icon-wrap ${isLinkActive(item) ? "active" : ""}`}
-                  aria-label={item.label}
-                  title={item.label}
-                >
-                  {linkContent}
-                </Link>
-              )
-            })}
-          </div>
+                  <FontAwesomeIcon icon={faFolderOpen} className="nav-fa-icon" aria-hidden="true" />
+                  {!isResourcesOpen && (
+                    <span className="nav-tooltip" aria-hidden="true">Resources</span>
+                  )}
+                </button>
+              </li>
+            </ul>
+          </nav>
 
+          {/* Desktop Right Actions */}
           <div className="nav-actions desktop-only">
             <ThemeToggle />
             {user ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <a 
-                  href={getAppUrl('/workspace')} 
-                  className="btn-primary btn-sm"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontSize: '13.5px', textDecoration: 'none' }}
-                >
-                  <span>Go to Workspace</span>
-                  <ArrowRight size={14} />
-                </a>
-
-                <div style={{ position: 'relative' }}>
-                  <button 
-                    onClick={() => setShowProfileMenu(!showProfileMenu)}
-                    style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '6px', 
-                      background: 'var(--bg-layer-2)', 
-                      border: '1px solid var(--border)', 
-                      padding: '4px 8px 4px 4px', 
-                      borderRadius: '100px', 
-                      cursor: 'pointer' 
-                    }}
-                    aria-label="User profile menu"
-                  >
-                    <div style={{ 
-                      width: '26px', 
-                      height: '26px', 
-                      borderRadius: '50%', 
-                      background: '#000000', 
-                      color: '#ffffff', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
-                      fontWeight: 700, 
-                      fontSize: '12px' 
-                    }}>
-                      {(user.displayName || user.email || 'U')[0].toUpperCase()}
-                    </div>
-                    <ChevronDown size={14} color="var(--text-secondary)" />
-                  </button>
-                  
-                  {showProfileMenu && (
-                    <>
-                      <div 
-                        style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99 }} 
-                        onClick={() => setShowProfileMenu(false)}
-                      />
-                      <div style={{ 
-                        position: 'absolute', 
-                        top: '100%', 
-                        right: 0, 
-                        marginTop: '8px', 
-                        background: 'var(--bg-panel)', 
-                        border: '1px solid var(--border)', 
-                        borderRadius: '10px', 
-                        padding: '6px', 
-                        minWidth: '180px', 
-                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)', 
-                        zIndex: 100 
-                      }}>
-                        <div style={{ padding: '8px 10px', borderBottom: '1px solid var(--border-subtle)', marginBottom: '4px' }}>
-                          <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {user.displayName || user.email}
-                          </div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>Active User</div>
-                        </div>
-                        <button 
-                          onClick={() => {
-                            setShowProfileMenu(false)
-                            logout()
-                          }}
-                          style={{ 
-                            width: '100%', 
-                            textAlign: 'left', 
-                            padding: '8px 10px', 
-                            background: 'transparent', 
-                            border: 'none', 
-                            color: 'var(--accent-critical)', 
-                            fontSize: '13px', 
-                            fontWeight: 500, 
-                            cursor: 'pointer', 
-                            borderRadius: '6px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px'
-                          }}
-                        >
-                          <LogOut size={14} />
-                          <span>Sign out</span>
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
+              <ProfileMenu user={user} onLogout={logout} />
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <button 
-                  className={`btn-primary btn-sm nav-btn-signup ${isPastHero ? 'nav-sticky-cta' : ''}`}
+                <button
+                  type="button"
+                  className="btn-primary btn-sm nav-btn-signup"
                   onClick={handleGetStarted}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 18px', fontSize: '13.5px' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', fontSize: '12.5px' }}
                 >
                   <span>Get Started</span>
-                  <ArrowRight size={14} className="nav-arrow-icon" />
+                  <ArrowRight size={13} className="nav-arrow-icon" aria-hidden="true" />
                 </button>
               </div>
             )}
           </div>
 
-          {/* Mobile Right Controls: Theme Toggle + Hamburger Toggle */}
+          {/* Mobile Right Controls */}
           <div className="mobile-nav-controls mobile-only">
             <ThemeToggle />
-            <button 
-              className="mobile-menu-btn" 
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
               aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
             >
-              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              {isMobileMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
             </button>
           </div>
         </div>
-      </nav>
+
+        {isResourcesOpen && (
+          <ResourcesMegaMenu
+            isAppSubdomain={isAppSubdomain}
+            pathname={location.pathname}
+            onMouseEnter={openResourcesMenu}
+            onMouseLeave={scheduleCloseResourcesMenu}
+            onSelect={() => setIsResourcesOpen(false)}
+          />
+        )}
+      </header>
 
       {/* Contact Sales / Support Modal */}
       <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
 
-      {/* Responsive Mobile Drawer */}
+      {/* Responsive Mobile Navigation Drawer */}
       {isMobileMenuOpen && (
-        <div className="mobile-drawer" style={{ paddingTop: '80px' }}>
-          <div className="mobile-drawer-links">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px 16px 16px", borderBottom: "1px solid var(--border)" }}>
-              <span style={{ fontSize: "14px", fontWeight: 600 }}>Theme Mode</span>
+        <div
+          id="mobile-nav-drawer"
+          className="mobile-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+          style={{ paddingTop: '64px' }}
+        >
+          <nav className="mobile-drawer-links" aria-label="Mobile Navigation Links">
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '10px 16px 16px 16px',
+                borderBottom: '1px solid var(--border)'
+              }}
+            >
+              <span style={{ fontSize: '14px', fontWeight: 600 }}>Theme Mode</span>
               <ThemeToggle />
             </div>
-            {isAppSubdomain ? (
-              <a 
-                href={getMainUrl('/')} 
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`mobile-drawer-link ${location.pathname === '/' && !location.hash ? 'active' : ''}`}
-              >
-                <span>Home</span>
-              </a>
-            ) : (
-              <Link 
-                to="/" 
-                onClick={(e) => {
-                  handleHomeClick(e);
-                  setIsMobileMenuOpen(false);
-                }} 
-                className={`mobile-drawer-link ${location.pathname === '/' && !location.hash ? 'active' : ''}`}
-              >
-                <span>Home</span>
-              </Link>
-            )}
 
-            {isAppSubdomain ? (
-              <a 
-                href={getMainUrl('/features')} 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/features' ? 'active' : ''}`}
-              >
-                <span>Features</span>
-              </a>
-            ) : (
-              <Link 
-                to="/features" 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/features' ? 'active' : ''}`}
-              >
-                <span>Features</span>
-              </Link>
-            )}
+            {PRIMARY_NAV_LINKS.map((item) => {
+              const active = isLinkActive(item)
+              const destination = item.isAnchor && isAppSubdomain ? '/pricing' : item.path
+              const clickHandler = (e) => {
+                if (item.isAnchor && !isAppSubdomain) {
+                  handleAnchorClick(e, item.anchorId, { deferForDrawer: true })
+                } else if (item.path === '/' && !isAppSubdomain) {
+                  handleHomeClick(e)
+                }
+                setIsMobileMenuOpen(false)
+              }
 
-            {isAppSubdomain ? (
-              <a 
-                href={getMainUrl('/product-integrations')} 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/product-integrations' ? 'active' : ''}`}
-              >
-                <span>Integrations</span>
-              </a>
-            ) : (
-              <Link 
-                to="/product-integrations" 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/product-integrations' ? 'active' : ''}`}
-              >
-                <span>Integrations</span>
-              </Link>
-            )}
+              return (
+                <NavDestinationLink
+                  key={item.label}
+                  to={destination}
+                  isAppSubdomain={isAppSubdomain}
+                  isActive={active}
+                  onClick={clickHandler}
+                  className={`mobile-drawer-link ${active ? 'active' : ''}`}
+                >
+                  <span>{item.label}</span>
+                </NavDestinationLink>
+              )
+            })}
 
-            {isAppSubdomain ? (
-              <a 
-                href={getMainUrl('/pricing')} 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/pricing' || location.hash === '#pricing' ? 'active' : ''}`}
+            <div className="mobile-resources-group">
+              <button
+                type="button"
+                className={`mobile-drawer-link mobile-resources-trigger ${isResourcesActive ? 'active' : ''}`}
+                onClick={() => setIsMobileResourcesOpen((prev) => !prev)}
+                aria-expanded={isMobileResourcesOpen}
+                aria-controls="mobile-resources-submenu"
               >
-                <span>Pricing</span>
-              </a>
-            ) : (
-              <Link 
-                to="/#pricing" 
-                onClick={(e) => { 
-                  if (e) e.preventDefault();
-                  setIsMobileMenuOpen(false); 
-                  setTimeout(() => {
-                    scrollToPricing({ duration: 900 });
-                    if (window.location.hash !== '#pricing') {
-                      window.history.pushState('', document.title, '/#pricing');
-                      window.dispatchEvent(new Event('hashchange'));
-                    }
-                  }, 80);
-                }} 
-                className={`mobile-drawer-link ${location.pathname === '/pricing' || location.hash === '#pricing' ? 'active' : ''}`}
-              >
-                <span>Pricing</span>
-              </Link>
-            )}
+                <span>Resources</span>
+                <ChevronDown
+                  size={18}
+                  aria-hidden="true"
+                  style={{
+                    transform: isMobileResourcesOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.2s ease'
+                  }}
+                />
+              </button>
 
-            {isAppSubdomain ? (
-              <a 
-                href={getMainUrl('/docs')} 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname.startsWith('/docs') ? 'active' : ''}`}
-              >
-                <span>Documentation</span>
-              </a>
-            ) : (
-              <Link 
-                to="/docs" 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname.startsWith('/docs') ? 'active' : ''}`}
-              >
-                <span>Documentation</span>
-              </Link>
-            )}
+              {isMobileResourcesOpen && (
+                <div id="mobile-resources-submenu" className="mobile-resources-submenu">
+                  {RESOURCE_LINKS.map((subItem) => {
+                    const active = location.pathname.startsWith(subItem.path)
+                    return (
+                      <NavDestinationLink
+                        key={subItem.path}
+                        to={subItem.path}
+                        isAppSubdomain={isAppSubdomain}
+                        isActive={active}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={`mobile-drawer-sublink ${active ? 'active' : ''}`}
+                      >
+                        <span>{subItem.label}</span>
+                      </NavDestinationLink>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
 
-            {isAppSubdomain ? (
-              <a 
-                href={getMainUrl('/about')} 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/about' ? 'active' : ''}`}
-              >
-                <span>About Us</span>
-              </a>
-            ) : (
-              <Link 
-                to="/about" 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/about' ? 'active' : ''}`}
-              >
-                <span>About Us</span>
-              </Link>
-            )}
-
-            {isAppSubdomain ? (
-              <a 
-                href={getMainUrl('/contact')} 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/contact' ? 'active' : ''}`}
-              >
-                <span>Contact</span>
-              </a>
-            ) : (
-              <Link 
-                to="/contact" 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/contact' ? 'active' : ''}`}
-              >
-                <span>Contact</span>
-              </Link>
-            )}
-
-            {isAppSubdomain ? (
-              <a 
-                href={getMainUrl('/privacy')} 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/privacy' ? 'active' : ''}`}
-              >
-                <span>Privacy Policy</span>
-              </a>
-            ) : (
-              <Link 
-                to="/privacy" 
-                onClick={() => setIsMobileMenuOpen(false)} 
-                className={`mobile-drawer-link ${location.pathname === '/privacy' ? 'active' : ''}`}
-              >
-                <span>Privacy Policy</span>
-              </Link>
-            )}
-
-            <button 
-              className="mobile-drawer-link" 
+            <button
+              type="button"
+              className="mobile-drawer-link"
               style={{ background: 'none', border: 'none', textAlign: 'left', width: '100%', cursor: 'pointer' }}
-              onClick={() => { 
-                setIsContactOpen(true); 
-                setIsMobileMenuOpen(false); 
+              onClick={() => {
+                setIsContactOpen(true)
+                setIsMobileMenuOpen(false)
               }}
             >
               <span>Contact Support</span>
             </button>
-          </div>
+          </nav>
 
           <div className="mobile-drawer-footer">
             {user ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <a 
-                  href={getAppUrl('/workspace')} 
+                <a
+                  href={getAppUrl('/workspace')}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="btn-primary w-full center-text" 
+                  className="btn-primary w-full center-text"
                   style={{ justifyContent: 'center', textDecoration: 'none', padding: '12px' }}
                 >
                   Go to Workspace &rarr;
                 </a>
-                <button 
-                  className="btn-secondary w-full center-text" 
-                  style={{ justifyContent: 'center', background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-secondary)', padding: '10px' }} 
-                  onClick={() => { logout(); setIsMobileMenuOpen(false); }}
+                <button
+                  type="button"
+                  className="btn-secondary w-full center-text"
+                  style={{
+                    justifyContent: 'center',
+                    background: 'transparent',
+                    border: '1px solid var(--border)',
+                    color: 'var(--text-secondary)',
+                    padding: '10px'
+                  }}
+                  onClick={() => {
+                    logout()
+                    setIsMobileMenuOpen(false)
+                  }}
                 >
                   Sign out ({user.displayName || user.email})
                 </button>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <button 
-                  className="btn-primary w-full center-text" 
-                  style={{ justifyContent: 'center', padding: '12px' }} 
-                  onClick={() => { handleGetStarted(); setIsMobileMenuOpen(false); }}
+                <button
+                  type="button"
+                  className="btn-primary w-full center-text"
+                  style={{ justifyContent: 'center', padding: '12px' }}
+                  onClick={() => {
+                    handleGetStarted()
+                    setIsMobileMenuOpen(false)
+                  }}
                 >
                   Get Started &rarr;
                 </button>

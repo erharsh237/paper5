@@ -6,15 +6,15 @@
 .aether-hero-container {
   position: relative;
   width: 100%;
-  height: clamp(580px, 84svh, 780px);
-  min-height: 560px;
-  max-height: 820px;
+  height: clamp(680px, calc(100svh - 48px), 920px);
+  min-height: 680px;
+  max-height: 960px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background-color: var(--p5-canvas, #f4f1ed);
+  background-color: var(--p5-canvas, #ffffff);
   border-bottom: none;
   user-select: none;
 }
@@ -39,10 +39,18 @@
   z-index: 10;
   text-align: center;
   padding: 16px 20px;
-  max-width: 820px;
+  max-width: 860px;
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.aether-hero-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.08));
 }
 
 .aether-headline {
@@ -90,11 +98,11 @@
 }
 
 .aether-subtext {
-  font-size: clamp(14px, 2vw, 16.5px);
+  font-size: clamp(14px, 1.6vw, 15.5px);
   line-height: 1.5;
   color: #52525b;
-  max-width: 520px;
-  margin: 0 0 20px 0;
+  max-width: 720px;
+  margin: 0 0 22px 0;
 }
 
 [data-theme="dark"] .aether-subtext {
@@ -226,9 +234,18 @@
 /* ── Mobile Viewport Polish ── */
 @media (max-width: 768px) {
   .aether-hero-container {
-    height: clamp(480px, 76svh, 600px);
-    min-height: 460px;
-    max-height: 640px;
+    height: clamp(580px, calc(100svh - 44px), 760px);
+    min-height: 580px;
+    max-height: 780px;
+  }
+
+  .aether-hero-logo {
+    margin-bottom: 16px;
+  }
+
+  .aether-hero-logo img {
+    width: 52px !important;
+    height: 52px !important;
   }
 
   .aether-headline {
