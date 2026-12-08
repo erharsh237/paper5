@@ -2,6 +2,40 @@
    STYLISH THEME SWITCHER TOGGLE
    ========================================================================== */
 
+.theme-toggle-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  color: #52525b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: all 0.16s ease;
+}
+
+.theme-toggle-icon-btn:hover {
+  background: #f4f4f5;
+  border-color: #d4d4d8;
+  color: #09090b;
+}
+
+[data-theme="dark"] .theme-toggle-icon-btn {
+  background: #141416;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #a1a1aa;
+}
+
+[data-theme="dark"] .theme-toggle-icon-btn:hover {
+  background: #27272a;
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
 .theme-toggle-switch {
   position: relative;
   display: inline-flex;

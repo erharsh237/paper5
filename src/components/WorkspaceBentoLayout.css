@@ -38,8 +38,22 @@
 .bento-topbar-user-group {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-left: 6px;
+  gap: 6px;
+  margin-left: 0;
+}
+
+.bento-topbar-user-group .user-avatar-btn.user-avatar-btn--compact {
+  background: #09090b !important;
+  color: #ffffff !important;
+  border: 1px solid #09090b !important;
+  border-radius: 9px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14) !important;
+}
+
+.bento-topbar-user-group .user-avatar-btn.user-avatar-btn--compact:hover {
+  background: #27272a !important;
+  border-color: #27272a !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
 }
 
 /* 3. Strip legacy full-page wrappers when rendered inside Bento Shell */
@@ -116,9 +130,9 @@
   padding: 0 !important;
 }
 
-/* 4. Unified Monochrome & Black Buttons Across Workspace */
+/* 4. Strict Black & White Monochrome Controls Across Workspace */
 :root {
-  --accent: #18181b !important;
+  --accent: #09090b !important;
   --accent-dim: #f4f4f5 !important;
   --accent-hover: #27272a !important;
 }
@@ -129,12 +143,12 @@
 .bento-route-body .settings-form button[type="submit"],
 .bento-route-body .settings-section .btn-primary,
 .bento-route-body .btn-save {
-  background: #18181b !important;
+  background: #09090b !important;
   color: #ffffff !important;
-  border: 1px solid #18181b !important;
-  border-radius: var(--p5-radius-sm, 8px) !important;
+  border: 1px solid #09090b !important;
+  border-radius: 9px !important;
   font-weight: 600 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14) !important;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
@@ -148,15 +162,15 @@
   border-color: #27272a !important;
   color: #ffffff !important;
   transform: translateY(-1px) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18) !important;
 }
 
 /* Unified Settings Sidebar Active State */
 .bento-route-body .settings-nav-item--active {
-  background: #18181b !important;
+  background: #09090b !important;
   color: #ffffff !important;
-  border-color: #18181b !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+  border-color: #09090b !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16) !important;
 }
 
 .bento-route-body .settings-nav-item--active svg {
@@ -169,14 +183,19 @@
   border: 1px solid #e4e4e7 !important;
   color: #18181b !important;
   background: #ffffff !important;
-  border-radius: var(--p5-radius-sm, 8px) !important;
+  border-radius: 9px !important;
 }
 
 .bento-route-body .btn-ghost:hover,
 .bento-route-body .btn-secondary:hover {
   background: #f4f4f5 !important;
   border-color: #d4d4d8 !important;
-  color: #18181b !important;
+  color: #09090b !important;
+}
+
+.bento-reports-menu-item:hover {
+  background: #f4f4f5 !important;
+  color: #09090b !important;
 }
 
 /* 5. Online Members Popover Card */
@@ -305,4 +324,15 @@
 
 [data-theme="dark"] .bento-route-body .settings-nav-item--active svg {
   stroke: #09090b !important;
+}
+
+[data-theme="dark"] .bento-reports-menu-item:hover {
+  background: #27272a !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .bento-topbar-user-group .user-avatar-btn.user-avatar-btn--compact {
+  background: #ffffff !important;
+  color: #09090b !important;
+  border-color: #ffffff !important;
 }

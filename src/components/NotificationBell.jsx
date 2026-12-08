@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
+import { Bell } from 'lucide-react'
 import { 
   subscribeNotifications, 
   markNotificationRead, 
@@ -89,8 +90,8 @@ export default function NotificationBell({ currentUser }) {
 
   return (
     <div className="notif-bell-wrap" ref={ref}>
-      <button className="notif-bell-btn" onClick={() => setOpen(!open)} aria-label="Notifications">
-        🔔
+      <button className="notif-bell-btn" onClick={() => setOpen(!open)} aria-label="Notifications" title="Notifications">
+        <Bell size={15} strokeWidth={2} />
         {unreadCount > 0 && <span className="notif-bell-badge mono">{unreadCount}</span>}
       </button>
       {open && (

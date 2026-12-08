@@ -458,7 +458,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
               title="View all workspace tasks"
             >
               <div className="bento-card-top">
-                <span className="bento-card-title">Task Velocity</span>
+                <span className="bento-card-title">Tasks</span>
                 <span className="bento-card-tag">All Projects</span>
               </div>
               <div className="bento-stat-hero-row">
@@ -475,7 +475,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                   />
                 </div>
                 <div className="bento-meter-labels">
-                  <span>{completedRate}% workspace completion</span>
+                  <span>{completedRate}% done</span>
                   <span>{overview.activeTasksCount || 0} in progress</span>
                 </div>
               </div>
@@ -490,7 +490,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
             >
               <div className="bento-emerald-top">
                 <div>
-                  <span className="bento-emerald-eyebrow">ACTIVE PROJECTS</span>
+                  <span className="bento-emerald-eyebrow">PROJECTS</span>
                   <h3 className="bento-emerald-number">{overview.activeProjectsCount ?? 0} Sprints</h3>
                 </div>
                 <div className="bento-emerald-icon-box">
@@ -511,7 +511,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
             {/* Card 3: Analytics Radial Gauge (Direct from Fenco Mock #1) */}
             <div className="bento-card">
               <div className="bento-card-top">
-                <span className="bento-card-title">Analytics</span>
+                <span className="bento-card-title">Progress</span>
                 <button
                   type="button"
                   className="bento-card-dots"
@@ -526,7 +526,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                 <div className="bento-gauge-semi">
                   <div
                     className="bento-gauge-arc"
-                    style={{ transform: `rotate(${Math.min(180, (completedRate / 100) * 180)}deg)` }}
+                    style={{ transform: `rotate(${-45 + Math.min(180, (completedRate / 100) * 180)}deg)` }}
                   />
                   <div className="bento-gauge-inner">
                     <span className="bento-gauge-percent">{completedRate}%</span>
@@ -552,16 +552,16 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
             </div>
 
             {/* Card 4: Urgent Attention Alert Card */}
-            <div className="bento-card bento-card--alert">
+            <div className={`bento-card bento-card--alert ${(overview.overdueTasksCount || 0) > 0 ? 'has-overdue' : ''}`}>
               <div className="bento-card-top">
-                <span className="bento-card-title" style={{ color: overview.overdueTasksCount > 0 ? '#b91c1c' : '#475569' }}>
-                  Critical Queue
+                <span className="bento-card-title">
+                  Overdue
                 </span>
-                <AlertTriangle size={16} color={overview.overdueTasksCount > 0 ? '#dc2626' : '#94a3b8'} />
+                <AlertTriangle size={16} color={overview.overdueTasksCount > 0 ? '#09090b' : '#71717a'} />
               </div>
 
               <div className="bento-stat-hero-row">
-                <span className="bento-stat-hero-number" style={{ color: overview.overdueTasksCount > 0 ? '#dc2626' : '#0f172a' }}>
+                <span className="bento-stat-hero-number">
                   {overview.overdueTasksCount || 0}
                 </span>
                 <span className="bento-stat-hero-label">Overdue</span>
@@ -600,7 +600,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
               <div className="bento-card-top">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span className="bento-live-pulse-dot" />
-                  <span className="bento-card-title">Live Team</span>
+                  <span className="bento-card-title">Team</span>
                 </div>
                 <span className="bento-online-pill-tag">
                   {onlineCount} {onlineCount === 1 ? 'Online' : 'Online'}
@@ -673,7 +673,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                 onClick={() => setActiveTab('tasks')}
               >
                 <CheckSquare size={15} />
-                <span>Master Task Grid ({overview.totalTasks || 0})</span>
+                <span>Tasks ({overview.totalTasks || 0})</span>
               </button>
 
               <button
@@ -682,7 +682,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                 onClick={() => setActiveTab('projects')}
               >
                 <FolderGit2 size={15} />
-                <span>Projects Command ({overview.totalProjects || 0})</span>
+                <span>Projects ({overview.totalProjects || 0})</span>
               </button>
 
               <button
@@ -691,7 +691,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                 onClick={() => setActiveTab('team')}
               >
                 <Users2 size={15} />
-                <span>Team Workload ({teamWorkload.length})</span>
+                <span>Team ({teamWorkload.length})</span>
               </button>
 
               <button
@@ -700,7 +700,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                 onClick={() => setActiveTab('audit')}
               >
                 <Activity size={15} />
-                <span>Audit Trail</span>
+                <span>Activity</span>
               </button>
             </div>
           </div>
@@ -969,8 +969,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
             <section className="bento-stage-card">
               <div className="bento-stage-header">
                 <div>
-                  <h2 className="bento-section-title">Workspace Projects &amp; Sprints</h2>
-                  <p className="bento-section-sub">Overview of active sprints, goals, schedules, and deliverables.</p>
+                  <h2 className="bento-section-title">Projects &amp; Sprints</h2>
                 </div>
                 <button
                   type="button"
@@ -1013,7 +1012,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                           className="bento-meter-fill"
                           style={{
                             width: `${p.progress}%`,
-                            background: p.health === 'critical' ? '#dc2626' : p.health === 'at_risk' ? '#f59e0b' : '#10b981'
+                            background: p.health === 'critical' ? '#09090b' : p.health === 'at_risk' ? '#52525b' : '#18181b'
                           }}
                         />
                       </div>
@@ -1032,7 +1031,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                       </div>
                       <div>
                         <span className="bento-meta-lbl">Overdue</span>
-                        <span className="bento-meta-val" style={{ color: p.overdueTasks > 0 ? '#dc2626' : undefined }}>
+                        <span className="bento-meta-val" style={{ fontWeight: p.overdueTasks > 0 ? 700 : undefined }}>
                           {p.overdueTasks} tasks
                         </span>
                       </div>
@@ -1050,8 +1049,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
             <section className="bento-stage-card">
               <div className="bento-stage-header">
                 <div>
-                  <h2 className="bento-section-title">Team Workload Distribution</h2>
-                  <p className="bento-section-sub">Balanced resource allocation, assigned focus queues, and membership controls.</p>
+                  <h2 className="bento-section-title">Team</h2>
                 </div>
                 <Link to={`/${workspaceId}/settings`} className="bento-pill-action-btn" style={{ textDecoration: 'none' }}>
                   <UserPlus size={14} />
@@ -1091,7 +1089,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                         <span className="stat-l">Done</span>
                       </div>
                       <div>
-                        <span className="stat-v" style={{ color: m.overdueTasksCount > 0 ? '#dc2626' : undefined }}>
+                        <span className="stat-v" style={{ fontWeight: m.overdueTasksCount > 0 ? 800 : undefined }}>
                           {m.overdueTasksCount}
                         </span>
                         <span className="stat-l">Overdue</span>
@@ -1147,8 +1145,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
             <section className="bento-stage-card">
               <div className="bento-stage-header">
                 <div>
-                  <h2 className="bento-section-title">Workspace Audit Log</h2>
-                  <p className="bento-section-sub">Chronological governance history of all task, sprint, and membership events.</p>
+                  <h2 className="bento-section-title">Activity Log</h2>
                 </div>
 
                 <div className="bento-filter-pills-group">
@@ -1243,7 +1240,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
 
   if (bentoLayout) {
     return (
-      <div className="bento-overview-content" style={{ display: 'flex', flexDirection: 'column', gap: '28px', width: '100%' }}>
+      <div className="bento-overview-content" style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
         {renderDashboardStage()}
       </div>
     )
@@ -1340,9 +1337,6 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                 <span className="bento-workspace-badge">
                   {(workspace?.name || 'WORKSPACE').toUpperCase()}
                 </span>
-                <span className="bento-plan-badge">
-                  {planBadge || formatPlanBadge(planId || workspace?.plan || workspace?.billing_plan_id || 'pro')}
-                </span>
               </div>
               <h1 className="bento-greeting">
                 Hello, <span>{adminFirstName}</span>
@@ -1370,7 +1364,7 @@ export default function AdminCommandCenter({ onSwitchToPersonal }) {
                           className={`bento-member-circle-avatar ${isOnline ? 'online' : ''}`}
                           title={`${m.name} (${m.role}) — ${isOnline ? 'Online now' : 'Offline'}`}
                           style={{
-                            background: m.avatarUrl ? `url(${m.avatarUrl}) center/cover` : ['#4f46e5', '#0284c7', '#10b981', '#f59e0b', '#8b5cf6'][idx % 5]
+                            background: m.avatarUrl ? `url(${m.avatarUrl}) center/cover` : ['#09090b', '#27272a', '#3f3f46', '#52525b'][idx % 4]
                           }}
                         >
                           {!m.avatarUrl && m.name.charAt(0).toUpperCase()}
