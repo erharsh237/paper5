@@ -34,6 +34,33 @@ function sanitizePagination(limitVal, offsetVal, defaultLimit = 50, maxLimit = 1
   return { limit, offset }
 }
 
+function normalizeTier(raw) {
+  const val = typeof raw === 'string' ? raw.toLowerCase().trim() : ''
+  if (['pro', 'scale', 'enterprise'].includes(val)) return 'pro'
+  if (['team', 'standard'].includes(val)) return 'team'
+  return 'starter'
+}
+
+async function fetchActiveOverridesMap(supabaseAdmin, userIds = null) {
+  const nowIso = new Date().toISOString()
+  let q = supabaseAdmin
+    .from('user_entitlement_overrides')
+    .select('user_id, override_plan, reason, expires_at, created_at, updated_at')
+    .eq('is_active', true)
+    .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+
+  if (Array.isArray(userIds)) {
+    if (userIds.length === 0) return {}
+    q = q.in('user_id', userIds)
+  }
+  const { data } = await q
+  const map = {}
+  for (const row of (data || [])) {
+    map[row.user_id] = row
+  }
+  return map
+}
+
 /**
  * Authoritative client IP resolution.
  * Prioritizes platform-authenticated edge proxy headers (x-real-ip, x-vercel-ip)
@@ -314,7 +341,7 @@ export default async function handler(req, res) {
         supabaseAdmin.from('deadlines').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('platform_audit_logs').select('*').order('created_at', { ascending: false }).limit(25),
         supabaseAdmin.from('support_tickets').select('id', { count: 'exact', head: true }).in('status', ['open', 'in_progress']),
-        supabaseAdmin.from('users').select('billing_plan_id, billing_status').not('email', 'in', EXCLUDED_EMAILS_FILTER),
+        supabaseAdmin.from('users').select('id, billing_plan_id, billing_status').not('email', 'in', EXCLUDED_EMAILS_FILTER),
         supabaseAdmin.from('users').select('id, email, full_name, username, billing_plan_id, billing_status, legal_accepted_version, legal_accepted_at, created_at').not('email', 'in', EXCLUDED_EMAILS_FILTER).order('created_at', { ascending: false }).limit(8),
         supabaseAdmin.from('workspaces').select('id, name, created_by, is_active, billing_plan_id, billing_status, settings, created_at').order('created_at', { ascending: false }).limit(8),
         supabaseAdmin.from('feature_flags').select('id', { count: 'exact', head: true }),
@@ -336,16 +363,18 @@ export default async function handler(req, res) {
       const signupsThisWeek = signupsWeekRes.count || 0
       const workspacesCreatedToday = workspacesTodayRes.count || 0
 
-      // Tier & Revenue Metrics
+      // Tier & Revenue Metrics (factor in active overrides)
+      const activeOverridesMap = await fetchActiveOverridesMap(supabaseAdmin)
       let starterCount = 0
       let teamCount = 0
       let proCount = 0
 
       if (userTiersRes.data) {
         for (const u of userTiersRes.data) {
-          const tier = (u.billing_plan_id || 'starter').toLowerCase()
-          if (tier === 'pro' || tier === 'scale' || tier === 'enterprise') proCount++
-          else if (tier === 'team' || tier === 'standard') teamCount++
+          const rawTier = activeOverridesMap[u.id]?.override_plan || u.billing_plan_id || 'starter'
+          const tier = normalizeTier(rawTier)
+          if (tier === 'pro') proCount++
+          else if (tier === 'team') teamCount++
           else starterCount++
         }
       }
@@ -407,68 +436,48 @@ export default async function handler(req, res) {
     // ==========================================================================
     if (action === 'users.list') {
       const search = sanitizeText(req.query?.search || body.search || '', 100)
-      const tierFilter = sanitizeText(req.query?.tier || body.tier || '', 20)
+      const tierFilter = sanitizeText(req.query?.tier || body.tier || '', 20).toLowerCase()
       const { limit, offset } = sanitizePagination(req.query?.limit || body.limit, req.query?.offset || body.offset)
 
       let query = supabaseAdmin
         .from('users')
-        .select('id, email, full_name, avatar_url, billing_plan_id, billing_status, created_at', { count: 'exact' })
+        .select('id, email, full_name, avatar_url, billing_plan_id, billing_status, created_at')
         .not('email', 'in', EXCLUDED_EMAILS_FILTER)
         .order('created_at', { ascending: false })
-        .range(offset, offset + limit - 1)
 
       if (search) {
         query = query.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`)
       }
-      if (tierFilter && tierFilter !== 'all') {
-        if (tierFilter === 'starter') {
-          query = query.in('billing_plan_id', ['starter', 'free', 'member'])
-        } else {
-          query = query.eq('billing_plan_id', tierFilter)
-        }
-      }
 
-      const { data, count, error } = await query
+      const { data: allMatchingUsers, error } = await query
       if (error) return res.status(400).json({ error: error.message })
 
-      // Fetch active, non-expired entitlement overrides + auth user_metadata for acquisition source
-      const userIds = (data || []).map(u => u.id)
-      let overridesMap = {}
-      let authMetaMap = {}
-      if (userIds.length > 0) {
-        const nowIso = new Date().toISOString()
-        const [overrideRes, authUsersRes] = await Promise.all([
-          supabaseAdmin
-            .from('user_entitlement_overrides')
-            .select('user_id, override_plan, reason, expires_at')
-            .in('user_id', userIds)
-            .eq('is_active', true)
-            .or(`expires_at.is.null,expires_at.gt.${nowIso}`),
-          supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }).catch(() => ({ data: null }))
-        ])
+      const allUserIds = (allMatchingUsers || []).map(u => u.id)
+      const [overridesMap, authUsersRes] = await Promise.all([
+        fetchActiveOverridesMap(supabaseAdmin, allUserIds),
+        allUserIds.length > 0
+          ? supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }).catch(() => ({ data: null }))
+          : Promise.resolve({ data: null })
+      ])
 
-        if (overrideRes?.data) {
-          overrideRes.data.forEach(o => { overridesMap[o.user_id] = o })
-        }
-        if (authUsersRes?.data?.users) {
-          authUsersRes.data.users.forEach(au => { authMetaMap[au.id] = au.user_metadata || {} })
-        }
+      const authMetaMap = {}
+      if (authUsersRes?.data?.users) {
+        authUsersRes.data.users.forEach(au => { authMetaMap[au.id] = au.user_metadata || {} })
       }
 
-      const enriched = (data || []).map(u => {
-        const rawPlan = overridesMap[u.id]?.override_plan || u.billing_plan_id || 'starter'
-        const effectivePlan = ['pro', 'scale', 'enterprise'].includes(rawPlan.toLowerCase())
-          ? 'pro'
-          : ['team', 'standard'].includes(rawPlan.toLowerCase())
-            ? 'team'
-            : 'starter'
+      const enrichedAll = (allMatchingUsers || []).map(u => {
+        const override = overridesMap[u.id] || null
+        const rawPlan = override?.override_plan || u.billing_plan_id || 'starter'
+        const effectivePlan = normalizeTier(rawPlan)
+        const isLifetimeFree = Boolean(override && !override.expires_at && effectivePlan !== 'starter')
         const meta = authMetaMap[u.id] || {}
         const source = meta.signup_source || null
         return {
           ...u,
           effectivePlan,
-          hasOverride: Boolean(overridesMap[u.id]),
-          overrideDetails: overridesMap[u.id] || null,
+          hasOverride: Boolean(override),
+          isLifetimeFree,
+          overrideDetails: override,
           source,
           sourceDetails: source ? {
             source,
@@ -479,7 +488,13 @@ export default async function handler(req, res) {
         }
       })
 
-      return res.status(200).json({ users: enriched, total: count || 0, offset, limit })
+      const filtered = (tierFilter && tierFilter !== 'all')
+        ? enrichedAll.filter(u => u.effectivePlan === normalizeTier(tierFilter))
+        : enrichedAll
+
+      const paginated = filtered.slice(offset, offset + limit)
+
+      return res.status(200).json({ users: paginated, total: filtered.length, offset, limit })
     }
 
     if (action === 'users.get') {
@@ -637,12 +652,14 @@ export default async function handler(req, res) {
         }]
       }
 
+      const isLifetimeOverride = Boolean(overrideRes.data && !overrideRes.data.expires_at && effectivePlan !== 'starter')
       const billingDetails = {
         plan: effectivePlan,
-        interval: billingInterval,
+        interval: isLifetimeOverride ? 'lifetime' : billingInterval,
+        isLifetime: isLifetimeOverride,
         status: user.billing_status || 'active',
         startedAt: user.created_at,
-        expiresAt: overrideRes.data?.expires_at || user.billing_current_period_end || computedPeriodEnd,
+        expiresAt: isLifetimeOverride ? null : (overrideRes.data?.expires_at || user.billing_current_period_end || computedPeriodEnd),
         subscriptionId: user.billing_razorpay_subscription_id || invoices[0]?.id || null,
         workspaceName: primaryWs?.name || 'Workspace',
         invoices
@@ -795,25 +812,48 @@ export default async function handler(req, res) {
     if (action === 'users.override_plan') {
       if (req.method !== 'POST') return res.status(405).json({ error: 'POST required' })
       const userId = sanitizeText(body.userId, 64)
-      const targetPlan = sanitizeText(body.plan, 20).toLowerCase()
-      const reason = sanitizeText(body.reason, 300)
-      const expiresAt = body.expiresAt ? new Date(body.expiresAt).toISOString() : null
+      const rawPlanInput = sanitizeText(body.plan, 20).toLowerCase()
+      const targetPlan = rawPlanInput === 'free' ? 'starter' : (rawPlanInput === 'scale' ? 'pro' : rawPlanInput)
 
       if (!isValidUuid(userId)) return res.status(400).json({ error: 'Valid UUID required for userId' })
       if (!['starter', 'team', 'pro'].includes(targetPlan)) {
         return res.status(400).json({ error: 'Invalid plan. Allowed: starter, team, pro' })
       }
-      if (!reason) {
-        return res.status(400).json({ error: 'A specific reason is required for entitlement overrides.' })
+
+      const isLifetime = targetPlan !== 'starter' && (body.isLifetime === true || !body.expiresAt)
+      let expiresAt = null
+      if (!isLifetime && targetPlan !== 'starter' && body.expiresAt) {
+        const parsedExp = new Date(body.expiresAt)
+        if (Number.isNaN(parsedExp.getTime())) {
+          return res.status(400).json({ error: 'Invalid expiration date.' })
+        }
+        expiresAt = parsedExp.toISOString()
       }
 
-      // Deactivate prior overrides
+      const reasonInput = sanitizeText(body.reason, 300)
+      const reason = reasonInput || (
+        isLifetime
+          ? `Lifetime Free ${targetPlan.toUpperCase()} grant by admin`
+          : `Admin plan update to ${targetPlan.toUpperCase()}`
+      )
+
+      const nowIso = new Date().toISOString()
+
+      // Capture previous plan for audit context
+      const { data: currentUserRow } = await supabaseAdmin
+        .from('users')
+        .select('billing_plan_id')
+        .eq('id', userId)
+        .maybeSingle()
+      const previousPlan = normalizeTier(currentUserRow?.billing_plan_id)
+
+      // 1. Deactivate prior overrides & insert authoritative entitlement override
       await supabaseAdmin
         .from('user_entitlement_overrides')
-        .update({ is_active: false })
+        .update({ is_active: false, updated_at: nowIso })
         .eq('user_id', userId)
+        .eq('is_active', true)
 
-      // Insert new override record
       const { data: oRow, error: oErr } = await supabaseAdmin
         .from('user_entitlement_overrides')
         .insert({
@@ -829,26 +869,124 @@ export default async function handler(req, res) {
 
       if (oErr) return res.status(400).json({ error: oErr.message })
 
-      // Authoritative update on users table via service_role client
+      // 2. Sync auth.users user_metadata so auth session reflects plan immediately
       try {
-        await supabaseAdmin
-          .from('users')
-          .update({ billing_plan_id: targetPlan })
-          .eq('id', userId)
-      } catch (uErr) {
-        console.warn('Direct users table update warning:', uErr?.message)
+        const { data: authUserData } = await supabaseAdmin.auth.admin.getUserById(userId)
+        const existingMeta = authUserData?.user?.user_metadata || {}
+        await supabaseAdmin.auth.admin.updateUserById(userId, {
+          user_metadata: {
+            ...existingMeta,
+            plan: targetPlan,
+            billing_cycle: isLifetime ? 'lifetime' : 'monthly',
+            admin_plan_override: {
+              plan: targetPlan,
+              isLifetime,
+              expiresAt,
+              reason,
+              updatedAt: nowIso
+            }
+          }
+        })
+      } catch (authMetaErr) {
+        console.warn('Auth metadata plan sync warning:', authMetaErr?.message)
       }
+
+      // 3. Sync ALL workspaces owned by this user so workspace UI & API guards reflect upgrade/downgrade immediately
+      const [createdWsRes, memberOwnerWsRes] = await Promise.all([
+        supabaseAdmin.from('workspaces').select('id, settings').eq('created_by', userId),
+        supabaseAdmin.from('workspace_members').select('workspace_id').eq('user_id', userId).eq('role', 'owner')
+      ])
+
+      const ownedWsMap = new Map()
+      for (const w of (createdWsRes.data || [])) ownedWsMap.set(w.id, w)
+      const missingWsIds = (memberOwnerWsRes.data || [])
+        .map(m => m.workspace_id)
+        .filter(id => id && !ownedWsMap.has(id))
+      if (missingWsIds.length > 0) {
+        const { data: extraWs } = await supabaseAdmin.from('workspaces').select('id, settings').in('id', missingWsIds)
+        for (const w of (extraWs || [])) ownedWsMap.set(w.id, w)
+      }
+
+      let syncedWorkspacesCount = 0
+      const intervalValue = isLifetime ? 'lifetime' : 'monthly'
+      for (const ws of ownedWsMap.values()) {
+        const { error: wsErr } = await supabaseAdmin
+          .from('workspaces')
+          .update({
+            billing_plan_id: targetPlan,
+            subscription_tier: targetPlan,
+            billing_status: 'active',
+            billing_interval: intervalValue,
+            updated_at: nowIso,
+            settings: {
+              ...(ws.settings || {}),
+              plan: targetPlan,
+              subscription_tier: targetPlan,
+              billing_interval: intervalValue,
+              admin_override: {
+                plan: targetPlan,
+                isLifetime,
+                expiresAt,
+                reason,
+                grantedBy: admin.email,
+                updatedAt: nowIso
+              }
+            }
+          })
+          .eq('id', ws.id)
+
+        if (!wsErr) {
+          syncedWorkspacesCount++
+        } else {
+          console.warn(`Workspace ${ws.id} plan sync warning:`, wsErr.message)
+        }
+      }
+
+      // 4. Sync public.users table (non-fatal if DB trigger trg_protect_user_subscription_fields needs migration)
+      const { error: uErr } = await supabaseAdmin
+        .from('users')
+        .update({ billing_plan_id: targetPlan, billing_status: 'active' })
+        .eq('id', userId)
+      if (uErr) {
+        console.warn('Direct users table update warning:', uErr.message)
+      }
+
+      const planRank = { starter: 1, team: 2, pro: 3 }
+      const changeType = isLifetime
+        ? 'lifetime_free_grant'
+        : planRank[targetPlan] > planRank[previousPlan]
+          ? 'upgrade'
+          : planRank[targetPlan] < planRank[previousPlan]
+            ? 'downgrade'
+            : 'override'
 
       await recordPlatformAudit(supabaseAdmin, {
         admin,
         action: 'user.plan_override',
         targetType: 'user',
         targetId: userId,
-        details: { targetPlan, reason, expiresAt, overrideId: oRow.id },
+        details: {
+          previousPlan,
+          targetPlan,
+          changeType,
+          isLifetime,
+          reason,
+          expiresAt,
+          syncedWorkspacesCount,
+          overrideId: oRow.id
+        },
         req
       })
 
-      return res.status(200).json({ ok: true, override: oRow })
+      return res.status(200).json({
+        ok: true,
+        override: oRow,
+        effectivePlan: targetPlan,
+        isLifetime,
+        changeType,
+        syncedWorkspacesCount,
+        usersTableSynced: !uErr
+      })
     }
 
     if (action === 'users.reset_password') {
@@ -1184,21 +1322,26 @@ export default async function handler(req, res) {
     // 4. MODULE: BILLING & SUBSCRIPTIONS
     // ==========================================================================
     if (action === 'billing.overview') {
-      const { data: usersData } = await supabaseAdmin
-        .from('users')
-        .select('id, email, billing_plan_id, billing_status, created_at')
+      const [usersRes, overridesMap] = await Promise.all([
+        supabaseAdmin
+          .from('users')
+          .select('id, email, billing_plan_id, billing_status, created_at')
+          .not('email', 'in', EXCLUDED_EMAILS_FILTER),
+        fetchActiveOverridesMap(supabaseAdmin)
+      ])
 
       let starter = 0, team = 0, pro = 0
       let activePaidUsers = []
 
-      for (const u of (usersData || [])) {
-        const tier = (u.billing_plan_id || 'starter').toLowerCase()
-        if (tier === 'pro' || tier === 'scale' || tier === 'enterprise') {
+      for (const u of (usersRes.data || [])) {
+        const override = overridesMap[u.id]
+        const tier = normalizeTier(override?.override_plan || u.billing_plan_id || 'starter')
+        if (tier === 'pro') {
           pro++
-          activePaidUsers.push(u)
-        } else if (tier === 'team' || tier === 'standard') {
+          activePaidUsers.push({ ...u, billing_plan_id: tier, isLifetimeFree: Boolean(override && !override.expires_at) })
+        } else if (tier === 'team') {
           team++
-          activePaidUsers.push(u)
+          activePaidUsers.push({ ...u, billing_plan_id: tier, isLifetimeFree: Boolean(override && !override.expires_at) })
         } else {
           starter++
         }

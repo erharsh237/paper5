@@ -5,6 +5,57 @@ export function resolveAuthoritativePlan(serverPlanId) {
   return getPlanLimits(serverPlanId || 'starter').id
 }
 
+export function resolveWorkspacePlanFromRecord(wsRecord) {
+  const adminOv = wsRecord?.settings?.admin_override
+  if (adminOv?.expiresAt && new Date(adminOv.expiresAt) <= new Date()) {
+    return 'starter'
+  }
+  const rawPlan = wsRecord?.billing_plan_id || wsRecord?.subscription_tier || wsRecord?.settings?.plan || wsRecord?.settings?.subscription_tier || 'starter'
+  return resolveAuthoritativePlan(rawPlan)
+}
+
+export async function getActiveUserOverride(supabaseAdmin, userId) {
+  if (!supabaseAdmin || !userId) return null
+  try {
+    const nowIso = new Date().toISOString()
+    const { data } = await supabaseAdmin
+      .from('user_entitlement_overrides')
+      .select('id, user_id, override_plan, reason, expires_at, is_active, created_at, updated_at')
+      .eq('user_id', userId)
+      .eq('is_active', true)
+      .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+      .maybeSingle()
+    return data || null
+  } catch (_) {
+    return null
+  }
+}
+
+export async function resolveEffectiveUserPlan(supabaseAdmin, userId, fallbackPlan = null) {
+  const activeOverride = await getActiveUserOverride(supabaseAdmin, userId)
+  if (activeOverride?.override_plan) {
+    return {
+      plan: resolveAuthoritativePlan(activeOverride.override_plan),
+      isLifetime: !activeOverride.expires_at && resolveAuthoritativePlan(activeOverride.override_plan) !== 'starter',
+      override: activeOverride
+    }
+  }
+  let rawPlan = fallbackPlan
+  if (!rawPlan && supabaseAdmin && userId) {
+    const { data: userRow } = await supabaseAdmin
+      .from('users')
+      .select('billing_plan_id')
+      .eq('id', userId)
+      .maybeSingle()
+    rawPlan = userRow?.billing_plan_id
+  }
+  return {
+    plan: resolveAuthoritativePlan(rawPlan),
+    isLifetime: false,
+    override: null
+  }
+}
+
 export function checkSprintLockAllowed(serverPlanId) {
   const plan = resolveAuthoritativePlan(serverPlanId)
   if (!getPlanLimits(plan).hasSprintLock) {

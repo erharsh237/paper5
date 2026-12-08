@@ -5,7 +5,7 @@ import { authenticateUser, verifyWorkspaceAccess } from './_auth.js'
 import { sanitizeError } from './_errors.js'
 import { logAdminAction } from './_audit.js'
 import { isWorkflowUnlocked } from '../src/lib/workflows.js'
-import { checkWorkspaceCreationAllowed, validateWorkspaceSettingsPatch } from './_planGuards.js'
+import { checkWorkspaceCreationAllowed, resolveEffectiveUserPlan, validateWorkspaceSettingsPatch } from './_planGuards.js'
 
 function parseBody(req) {
   if (req.body && typeof req.body === 'object') return req.body
@@ -125,12 +125,7 @@ export default async function handler(req, res) {
     }
 
     try {
-      const { data: userRow } = await supabaseAdmin
-        .from('users')
-        .select('billing_plan_id')
-        .eq('id', uid)
-        .maybeSingle()
-
+      const effectiveUser = await resolveEffectiveUserPlan(supabaseAdmin, uid)
       const requestedWorkflow = String(body.agileWorkflow || 'kanban').toLowerCase().trim()
       const { count: existingCount } = await supabaseAdmin
         .from('workspaces')
@@ -138,7 +133,7 @@ export default async function handler(req, res) {
         .eq('created_by', uid)
 
       const wsGuard = checkWorkspaceCreationAllowed({
-        serverUserPlanId: userRow?.billing_plan_id,
+        serverUserPlanId: effectiveUser.plan,
         existingWorkspaceCount: existingCount,
         requestedWorkflow
       })

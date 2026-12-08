@@ -32,6 +32,7 @@ export function WorkspaceProvider({ children }) {
   });
   const [workspaceError, setWorkspaceError] = useState(null);
   const [ownerBilling, setOwnerBilling] = useState(null);
+  const [ownerOverride, setOwnerOverride] = useState(null);
   const [aalLevel, setAalLevel] = useState('aal1');
   const [totalSeatsUsed, setTotalSeatsUsed] = useState(0);
   const [maxAllowedMembers, setMaxAllowedMembers] = useState(3);
@@ -394,21 +395,37 @@ export function WorkspaceProvider({ children }) {
   useEffect(() => {
     if (!workspace?.created_by) {
       setOwnerBilling(null);
+      setOwnerOverride(null);
       return;
     }
 
     const fetchOwner = async () => {
-      const { data, error } = await supabase.from('users').select('*').eq('id', workspace.created_by).maybeSingle();
+      const nowIso = new Date().toISOString();
+      const [{ data }, { data: ov }] = await Promise.all([
+        supabase.from('users').select('*').eq('id', workspace.created_by).maybeSingle(),
+        supabase
+          .from('user_entitlement_overrides')
+          .select('id, user_id, override_plan, reason, expires_at, is_active')
+          .eq('user_id', workspace.created_by)
+          .eq('is_active', true)
+          .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+          .maybeSingle()
+      ]);
       if (data) {
         setOwnerBilling({
-          planId: data.billing_plan_id || 'pro',
+          planId: data.billing_plan_id || 'starter',
+          billing_status: data.billing_status,
           createdAt: data.created_at
         });
       }
+      setOwnerOverride(ov || null);
     };
 
     const channel = supabase.channel(`public:users:id=eq.${workspace.created_by}:ws_owner:${Math.random().toString(36).substring(7)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'users', filter: `id=eq.${workspace.created_by}` }, payload => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'users', filter: `id=eq.${workspace.created_by}` }, () => {
+        fetchOwner();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_entitlement_overrides', filter: `user_id=eq.${workspace.created_by}` }, () => {
         fetchOwner();
       })
       .subscribe();
@@ -424,9 +441,35 @@ export function WorkspaceProvider({ children }) {
     isLocked = true;
   }
 
-  // Derive effective workspace plan: checks workspace record, owner tier, and user profile
+  // Derive effective workspace plan & active admin override metadata
+  const planOverride = useMemo(() => {
+    const now = new Date();
+    if (ownerOverride && ownerOverride.is_active !== false && (!ownerOverride.expires_at || new Date(ownerOverride.expires_at) > now)) {
+      const p = (ownerOverride.override_plan || '').toLowerCase().trim();
+      return {
+        plan: ['pro', 'scale', 'enterprise'].includes(p) ? 'pro' : p === 'team' ? 'team' : 'starter',
+        isLifetime: !ownerOverride.expires_at && p !== 'starter',
+        expiresAt: ownerOverride.expires_at || null,
+        reason: ownerOverride.reason || null
+      };
+    }
+    const wsOv = workspace?.settings?.admin_override;
+    if (wsOv && (!wsOv.expiresAt || new Date(wsOv.expiresAt) > now)) {
+      const p = (wsOv.plan || '').toLowerCase().trim();
+      return {
+        plan: ['pro', 'scale', 'enterprise'].includes(p) ? 'pro' : p === 'team' ? 'team' : 'starter',
+        isLifetime: Boolean(wsOv.isLifetime) && p !== 'starter',
+        expiresAt: wsOv.expiresAt || null,
+        reason: wsOv.reason || null
+      };
+    }
+    return null;
+  }, [ownerOverride, workspace?.settings?.admin_override]);
+
   const planId = useMemo(() => {
-    const rawWsPlan = (workspace?.plan || workspace?.billing_plan_id || workspace?.billing?.planId || '').toLowerCase().trim()
+    if (planOverride?.plan) return planOverride.plan;
+
+    const rawWsPlan = (workspace?.billing_plan_id || workspace?.plan || workspace?.billing?.planId || '').toLowerCase().trim()
     if (['pro', 'scale', 'enterprise'].includes(rawWsPlan)) return 'pro'
     if (rawWsPlan === 'team') return 'team'
     if (rawWsPlan === 'starter' || rawWsPlan === 'free') return 'starter'
@@ -437,7 +480,11 @@ export function WorkspaceProvider({ children }) {
     if (ownerPlan === 'starter' || ownerPlan === 'free') return 'starter'
 
     return rawWsPlan || 'starter'
-  }, [workspace?.plan, workspace?.billing_plan_id, workspace?.billing?.planId, ownerBilling?.planId])
+  }, [planOverride?.plan, workspace?.plan, workspace?.billing_plan_id, workspace?.billing?.planId, ownerBilling?.planId])
+
+  useEffect(() => {
+    setMaxAllowedMembers(getPlanLimits(planId).maxMembers);
+  }, [planId]);
 
   const planBadge = formatPlanBadge(planId)
   const isCapacityFrozen = typeof maxAllowedMembers === 'number' && maxAllowedMembers !== Infinity && totalSeatsUsed > maxAllowedMembers
@@ -495,6 +542,7 @@ export function WorkspaceProvider({ children }) {
     workspaceError,
     planId,
     planBadge,
+    planOverride,
     isAdmin: isAdminOrOwner,
     isOwner: workspaceRole === 'owner',
     hasPermission,

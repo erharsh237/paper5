@@ -205,8 +205,50 @@ export function AuthProvider({ children }) {
       }
 
       // Fetch authoritative user profile and entitlements asynchronously
+      const applyEntitlementOverride = (baseData, overrideRow) => {
+        if (!baseData) return baseData
+        const now = new Date()
+        const isActiveOverride = Boolean(
+          overrideRow &&
+          overrideRow.is_active !== false &&
+          (!overrideRow.expires_at || new Date(overrideRow.expires_at) > now)
+        )
+        if (!isActiveOverride) {
+          return { ...baseData, activeOverride: null, isLifetimeFree: false }
+        }
+        const ovPlan = overrideRow.override_plan
+        const isLifetime = !overrideRow.expires_at && ovPlan !== 'starter'
+        return {
+          ...baseData,
+          billing_plan_id: ovPlan,
+          billingPlanId: ovPlan,
+          activeOverride: overrideRow,
+          isLifetimeFree: isLifetime
+        }
+      }
+
+      const fetchActiveOverride = async (uid) => {
+        try {
+          const nowIso = new Date().toISOString()
+          const { data: ov } = await supabase
+            .from('user_entitlement_overrides')
+            .select('id, user_id, override_plan, reason, expires_at, is_active, updated_at')
+            .eq('user_id', uid)
+            .eq('is_active', true)
+            .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+            .maybeSingle()
+          return ov || null
+        } catch (_) {
+          return null
+        }
+      }
+
       const fetchUserData = async () => {
-        let { data, error } = await supabase.from('users').select('*').eq('id', u.id).maybeSingle()
+        const [{ data: fetchedUser }, activeOverride] = await Promise.all([
+          supabase.from('users').select('*').eq('id', u.id).maybeSingle(),
+          fetchActiveOverride(u.id)
+        ])
+        let data = fetchedUser
         if (!data) {
           const cleanEmail = u.email ? u.email.trim().toLowerCase() : ''
           let defaultUsername = u.user_metadata?.username || (cleanEmail ? cleanEmail.split('@')[0].replace(/[^a-z0-9_]/g, '') : `user_${u.id.slice(0, 6)}`)
@@ -243,6 +285,7 @@ export function AuthProvider({ children }) {
           data.billingPlanId = data.billing_plan_id
           data.requiresPasswordReset = data.requires_password_reset || !!u.user_metadata?.must_change_password
           data._isOptimistic = false
+          data = applyEntitlementOverride(data, activeOverride)
           if (resolvedLegalVer) {
             cacheLegalConsent(u.id, resolvedLegalVer, resolvedLegalAt)
           }
@@ -277,7 +320,7 @@ export function AuthProvider({ children }) {
       
       fetchUserData()
 
-      // Subscribe to realtime updates on users table
+      // Subscribe to realtime updates on users & user_entitlement_overrides tables
       channel = supabase.channel(`public:users:id=eq.${u.id}:auth:${Math.random().toString(36).substring(7)}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'users', filter: `id=eq.${u.id}` }, (payload) => {
           if (payload.eventType === 'DELETE' || !payload.new) {
@@ -301,7 +344,10 @@ export function AuthProvider({ children }) {
             data.billingPlanId = data.billing_plan_id
             data.requiresPasswordReset = data.requires_password_reset
           }
-          setUserData(data)
+          setUserData(prev => applyEntitlementOverride(data, prev?.activeOverride || null))
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_entitlement_overrides', filter: `user_id=eq.${u.id}` }, () => {
+          fetchUserData()
         })
         .subscribe()
     }

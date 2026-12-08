@@ -3,7 +3,7 @@ import { setCorsHeaders } from './_cors.js'
 import { authenticateUser } from './_auth.js'
 import { checkRateLimit } from './_rateLimit.js'
 import { sanitizeError } from './_errors.js'
-import { checkPaidPlanTransitionAllowed } from './_planGuards.js'
+import { checkPaidPlanTransitionAllowed, resolveEffectiveUserPlan } from './_planGuards.js'
 
 function parseBody(req) {
   if (req.body && typeof req.body === 'object') return req.body
@@ -62,14 +62,10 @@ export default async function handler(req, res) {
 
     // Server-side entitlement check: prevent self-service paid tier escalation without verified billing
     if (normalizedPlan !== 'starter') {
-      const { data: userRecord } = await supabaseAdmin
-        .from('users')
-        .select('billing_plan_id')
-        .eq('id', callerUid)
-        .maybeSingle()
+      const effectiveUser = await resolveEffectiveUserPlan(supabaseAdmin, callerUid)
 
       const transition = checkPaidPlanTransitionAllowed({
-        currentServerPlanId: userRecord?.billing_plan_id,
+        currentServerPlanId: effectiveUser.plan,
         requestedPlanId: normalizedPlan
       })
       if (!transition.allowed) {

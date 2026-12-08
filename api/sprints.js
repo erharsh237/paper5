@@ -7,15 +7,20 @@ import { logAdminAction } from './_audit.js'
 import { sanitizeText } from './_formSecurity.js'
 import { getPlanLimits } from '../src/lib/plans.js'
 import { isWorkflowUnlocked } from '../src/lib/workflows.js'
-import { resolveAuthoritativePlan, checkSprintLockAllowed, checkSprintCreateAllowed } from './_planGuards.js'
+import { resolveEffectiveUserPlan, resolveWorkspacePlanFromRecord, checkSprintLockAllowed, checkSprintCreateAllowed } from './_planGuards.js'
 
 async function getWorkspacePlanId(supabaseAdmin, workspaceId) {
   const { data } = await supabaseAdmin
     .from('workspaces')
-    .select('billing_plan_id')
+    .select('billing_plan_id, subscription_tier, settings, created_by')
     .eq('id', workspaceId)
     .maybeSingle()
-  return resolveAuthoritativePlan(data?.billing_plan_id)
+  const basePlan = resolveWorkspacePlanFromRecord(data)
+  if (data?.created_by) {
+    const ownerEffective = await resolveEffectiveUserPlan(supabaseAdmin, data.created_by, basePlan)
+    if (ownerEffective.override?.override_plan) return ownerEffective.plan
+  }
+  return basePlan
 }
 
 function parseBody(req) {

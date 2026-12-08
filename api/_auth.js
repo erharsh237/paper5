@@ -2,6 +2,7 @@
  * Serverless API Authentication & Role-Based Access Control (RBAC) Helper
  * Validates Supabase JWT session tokens and enforces workspace tenant boundaries.
  */
+import { resolveEffectiveUserPlan, resolveWorkspacePlanFromRecord } from './_planGuards.js'
 
 function parseCookies(cookieHeader = '') {
   if (!cookieHeader || typeof cookieHeader !== 'string') return {}
@@ -159,8 +160,13 @@ export async function verifyWorkspaceAccess(req, supabaseAdmin, workspaceId, { r
     }
 
     const memberPermissions = wsRecord.settings?.member_permissions?.[user.id] || []
-    const rawPlan = (wsRecord.billing_plan_id || wsRecord.settings?.subscription_tier || 'starter').toLowerCase().trim()
-    const plan = (rawPlan === 'scale' || rawPlan === 'pro' || rawPlan === 'enterprise') ? 'pro' : (rawPlan === 'team' ? 'team' : 'starter')
+    let plan = resolveWorkspacePlanFromRecord(wsRecord)
+    if (wsRecord.created_by) {
+      const ownerEffective = await resolveEffectiveUserPlan(supabaseAdmin, wsRecord.created_by, plan)
+      if (ownerEffective.override?.override_plan) {
+        plan = ownerEffective.plan
+      }
+    }
     const maxMembers = plan === 'pro' ? Infinity : (plan === 'team' ? 7 : 3)
 
     return {

@@ -51,8 +51,13 @@ export default function WorkspacePicker() {
     return null
   }, [location.search])
 
-  // Derive authoritative tier exclusively from database-backed user record and verified workspaces (never localStorage)
+  // Derive authoritative tier exclusively from database-backed user record, active admin override, and verified workspaces
   const userPlan = useMemo(() => {
+    const overridePlan = (userData?.activeOverride?.override_plan || '').toLowerCase().trim()
+    if (['pro', 'scale', 'enterprise'].includes(overridePlan)) return 'pro'
+    if (overridePlan === 'team') return 'team'
+    if (overridePlan === 'starter' || overridePlan === 'free') return 'starter'
+
     let rawUserPlan = (userData?.billing_plan_id || user?.user_metadata?.plan || '').toLowerCase().trim()
     if (['pro', 'scale', 'enterprise'].includes(rawUserPlan)) return 'pro'
     if (rawUserPlan === 'team') return 'team'
@@ -69,7 +74,7 @@ export default function WorkspacePicker() {
     }
 
     return 'starter'
-  }, [userData?.billing_plan_id, user?.user_metadata?.plan, workspaces])
+  }, [userData?.activeOverride?.override_plan, userData?.billing_plan_id, user?.user_metadata?.plan, workspaces])
 
   const planLimits = getPlanLimits(userPlan)
   const maxWorkspaces = planLimits.maxWorkspaces || 10

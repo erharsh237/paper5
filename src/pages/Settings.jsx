@@ -111,7 +111,7 @@ function WarningIcon() {
 }
 
 export default function Settings() {
-  const { workspaceId, workspace, isAdmin, isOwner, canManageSettings, updateWorkspacePlan } = useWorkspace()
+  const { workspaceId, workspace, isAdmin, isOwner, canManageSettings, updateWorkspacePlan, planOverride } = useWorkspace()
   const { user, userData, updateUserData, logout } = useAuth()
   
   const [activeTab, setActiveTab] = useState('general')
@@ -1437,11 +1437,19 @@ export default function Settings() {
                         {planId === 'team' ? 'Team Plan' : (planId === 'scale' || planId === 'pro') ? 'Pro Plan' : 'Starter Plan (Launch Special)'}
                       </span>
                       <span style={{ fontSize: '11px', background: 'rgba(16, 185, 129, 0.12)', color: '#059669', padding: '2px 8px', borderRadius: '100px', fontWeight: 700 }}>
-                        Active
+                        {planOverride?.isLifetime ? 'Lifetime Free' : 'Active'}
                       </span>
                     </div>
                     <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted, #6E7091)' }}>
-                      Billing Cycle: <strong style={{ color: 'var(--text, #1C1D2B)' }}>{((workspace?.billing_interval === 'annual' || workspace?.settings?.billing_interval === 'annual') ? 'Annual' : 'Monthly')}</strong> · Expiry / Next Renewal: <strong style={{ color: 'var(--accent, #4F46E5)' }}>{new Date(Date.now() + (((workspace?.billing_interval === 'annual' || workspace?.settings?.billing_interval === 'annual') ? 365 : 30) * 24 * 60 * 60 * 1000)).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}</strong>
+                      {planOverride?.isLifetime ? (
+                        <>
+                          Billing Cycle: <strong style={{ color: 'var(--text, #1C1D2B)' }}>Lifetime (Free Forever)</strong> · Expiry: <strong style={{ color: '#059669' }}>Never expires</strong>
+                        </>
+                      ) : (
+                        <>
+                          Billing Cycle: <strong style={{ color: 'var(--text, #1C1D2B)' }}>{((workspace?.billing_interval === 'annual' || workspace?.settings?.billing_interval === 'annual') ? 'Annual' : 'Monthly')}</strong> · Expiry / Next Renewal: <strong style={{ color: 'var(--accent, #4F46E5)' }}>{planOverride?.expiresAt ? new Date(planOverride.expiresAt).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) : new Date(Date.now() + (((workspace?.billing_interval === 'annual' || workspace?.settings?.billing_interval === 'annual') ? 365 : 30) * 24 * 60 * 60 * 1000)).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}</strong>
+                        </>
+                      )}
                     </p>
                   </div>
                   <div>
