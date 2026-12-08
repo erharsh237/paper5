@@ -1,5 +1,5 @@
 export const title = "Paper5 | Sprint & Client Delivery Workspace for Dev Agencies & Studios"
 export const description = "Zero-input sprint workspace for dev agencies (5–30 people). Auto-sync GitHub PRs, lock client sprints, and automate Friday Shipped Digests."
-export const ogImage = "https://paper5.co/og-image.png"
-export const ogImageAlt = "Paper5 — Sprint & Client Delivery Workspace for Dev Agencies & Studios"
+export const ogImage = "https://paper5.co/og-image.png?v=2"
+export const ogImageAlt = "Paper5 — Client sprint workspace for dev agencies"
 export const canonicalUrl = "https://paper5.co/"

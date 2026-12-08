@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 
 const DEFAULT_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
-const DEFAULT_OG_IMAGE = 'https://paper5.co/og-image.png'
-const DEFAULT_OG_IMAGE_ALT = 'Paper5 share banner reading Connected Project Workspace for Small Teams'
+const DEFAULT_OG_IMAGE = 'https://paper5.co/og-image.png?v=2'
+const DEFAULT_OG_IMAGE_ALT = 'Paper5 — Client sprint workspace for dev agencies'
 
 export function makeBreadcrumbJsonLd(items = []) {
   return {
