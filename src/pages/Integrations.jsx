@@ -3,7 +3,7 @@ import { Navigate, Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { INTEGRATIONS } from '../lib/integrations'
 import { subscribeIntegrationConfig, saveIntegrationConfig, subscribeIntegrationCredentials, saveIntegrationCredentials } from '../lib/integrations/config'
-import { loadGis } from '../lib/integrations/googleCalendar'
+import { loadGis, isGoogleCalendarProductionLocked } from '../lib/integrations/googleCalendar'
 import { subscribeEventNotes, saveEventNote, deleteEventNote } from '../lib/meetings'
 
 import UserMenu from '../components/UserMenu'
@@ -109,9 +109,12 @@ export default function Integrations() {
   }
   
   const googleCalendar = INTEGRATIONS.find(i => i.id === 'google_calendar')
+  const gcalProdLocked = isGoogleCalendarProductionLocked()
 
   useEffect(() => {
-    loadGis().catch(() => {}) // GIS script loads silently; errors shown when user actually tries to connect
+    if (!gcalProdLocked) {
+      loadGis().catch(() => {}) // GIS script loads silently; errors shown when user actually tries to connect
+    }
     const unsub1 = subscribeIntegrationConfig(workspaceId, (c) => { setConfig(c); setFormConfig(prev => ({ ...c, ...prev })) })
     const unsub2 = subscribeIntegrationCredentials(workspaceId, user?.uid, (c) => { setCredentials(c); setFormCredentials(prev => ({ ...c, ...prev })) })
     const unsub3 = subscribeEventNotes(workspaceId, undefined, (notes) => { setEventNotes(notes) })
@@ -120,17 +123,17 @@ export default function Integrations() {
       clearTimeout(debounceRef.current) // flush any pending debounced save on unmount
       unsub1(); unsub2(); unsub3()
     }
-  }, [workspaceId, user?.uid, isAdmin])
+  }, [workspaceId, user?.uid, isAdmin, gcalProdLocked])
 
   useEffect(() => {
-    if (googleCalendar.isConfigured(config, credentials) && googleCalendar.actions.hasValidToken()) {
+    if (!gcalProdLocked && googleCalendar.isConfigured(config, credentials) && googleCalendar.actions.hasValidToken()) {
       setFetchingCalendar(true)
       googleCalendar.actions.fetchUpcomingEvents(config, credentials)
         .then(setCalendarEvents)
         .catch(() => setAlertMessage('Failed to load calendar events. Please reconnect Google Calendar.'))
         .finally(() => setFetchingCalendar(false))
     }
-  }, [config, credentials])
+  }, [config, credentials, gcalProdLocked])
 
   function handleNotesChange(eventId, updates) {
     if (!eventId) return
@@ -253,8 +256,11 @@ export default function Integrations() {
         const result = await integration.actions.fetchLatestDeployment(formConfig, formCredentials)
         ok = `Latest deployment: ${result.state}.`
       } else if (integration.id === 'google_calendar') {
-        await integration.actions.testConnection(formConfig, formCredentials)
-        ok = 'Connected! We just added a test event to your calendar to verify.'
+        if (gcalProdLocked) throw new Error('Connect to Google Calendar is locked in production pending Google verification.')
+        const events = await integration.actions.testConnection(formConfig, formCredentials)
+        const list = Array.isArray(events) ? events : []
+        setCalendarEvents(list)
+        ok = `Connected! Verified read access (${list.length} upcoming event${list.length === 1 ? '' : 's'} loaded).`
       }
       setTestResults(prev => ({ ...prev, [integration.id]: { ok } }))
     } catch (err) {
@@ -277,7 +283,9 @@ export default function Integrations() {
 
     let chipMeta = { ...brandMeta }
     if (isGoogleCal) {
-      if (isGoogleConnected) {
+      if (gcalProdLocked) {
+        chipMeta = { ...chipMeta, previewLabel: 'Google Calendar', previewDot: '#f59e0b', previewText: 'Locked in production', previewMeta: 'Verification' }
+      } else if (isGoogleConnected) {
         if (calendarEvents.length > 0) {
           const first = calendarEvents[0]
           const timeStr = first.start?.dateTime ? new Date(first.start.dateTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'All-day'
@@ -304,13 +312,13 @@ export default function Integrations() {
             <div>
               <h3 style={{ fontSize: '15px', margin: 0 }}>{integration.name}</h3>
               <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '1px' }}>
-                {isAllowedByPlan ? (configured ? (isGoogleCal ? (isGoogleConnected ? 'Account connected' : 'Ready to link account') : 'Ready & active') : 'Click to configure') : 'Plan upgrade required'}
+                {!isAllowedByPlan ? 'Plan upgrade required' : (isGoogleCal && gcalProdLocked) ? 'Locked in production (pending verification)' : configured ? (isGoogleCal ? (isGoogleConnected ? 'Account connected' : 'Ready to link account') : 'Ready & active') : 'Click to configure'}
               </div>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className={`integration-status${configured && isAllowedByPlan ? ' integration-status--ready' : ''}`}>
-              {!isAllowedByPlan ? 'Locked' : (configured ? (isGoogleCal && isGoogleConnected ? 'Connected' : 'Active') : 'Setup')}
+            <span className={`integration-status${configured && isAllowedByPlan && !(isGoogleCal && gcalProdLocked) ? ' integration-status--ready' : ''}`}>
+              {!isAllowedByPlan || (isGoogleCal && gcalProdLocked) ? 'Locked' : (configured ? (isGoogleCal && isGoogleConnected ? 'Connected' : 'Active') : 'Setup')}
             </span>
             <span style={{ fontSize: '10px', color: 'var(--text-tertiary)', transform: expandedCards[integration.id] ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▼</span>
           </div>
@@ -347,20 +355,34 @@ export default function Integrations() {
             ) : (
               <>
                 {isGoogleCal && (
-                  <div style={{ padding: '12px 14px', background: isGoogleConnected ? 'rgba(16, 185, 129, 0.08)' : 'var(--bg-layer-2)', border: `1px solid ${isGoogleConnected ? 'rgba(16, 185, 129, 0.25)' : 'var(--border-subtle)'}`, borderRadius: '8px', fontSize: '12.5px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <div style={{ padding: '12px 14px', background: gcalProdLocked ? 'rgba(245, 158, 11, 0.08)' : isGoogleConnected ? 'rgba(16, 185, 129, 0.08)' : 'var(--bg-layer-2)', border: `1px solid ${gcalProdLocked ? 'rgba(245, 158, 11, 0.25)' : isGoogleConnected ? 'rgba(16, 185, 129, 0.25)' : 'var(--border-subtle)'}`, borderRadius: '8px', fontSize: '12.5px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                     <div>
-                      <div style={{ fontWeight: 600, color: isGoogleConnected ? '#059669' : 'var(--text-primary)' }}>
-                        {isGoogleConnected ? '✓ Personal Google Account Connected' : 'Google Account Not Linked'}
+                      <div style={{ fontWeight: 600, color: gcalProdLocked ? '#b45309' : isGoogleConnected ? '#059669' : 'var(--text-primary)' }}>
+                        {gcalProdLocked ? 'Google Calendar Connect Locked' : isGoogleConnected ? '✓ Personal Google Account Connected' : 'Google Account Not Linked'}
                       </div>
                       <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
-                        {isGoogleConnected ? 'Your calendar events are syncing with your workspace.' : 'Click to authorize your personal Google Calendar.'}
+                        {gcalProdLocked
+                          ? 'Temporarily locked in production while Google completes OAuth verification.'
+                          : isGoogleConnected ? 'Your calendar events are syncing with your workspace.' : 'Click to authorize your personal Google Calendar.'}
                       </div>
                     </div>
                     <button
                       type="button"
-                      className={isGoogleConnected ? "btn-ghost btn-sm" : "btn-primary btn-sm"}
-                      style={{ fontSize: '12px', padding: '5px 12px', height: 'auto', color: isGoogleConnected ? 'var(--accent-critical)' : undefined }}
+                      disabled={gcalProdLocked}
+                      className={isGoogleConnected && !gcalProdLocked ? "btn-ghost btn-sm" : "btn-primary btn-sm"}
+                      style={{
+                        fontSize: '12px',
+                        padding: '5px 12px',
+                        height: 'auto',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        color: isGoogleConnected && !gcalProdLocked ? 'var(--accent-critical)' : undefined,
+                        opacity: gcalProdLocked ? 0.55 : 1,
+                        cursor: gcalProdLocked ? 'not-allowed' : 'pointer'
+                      }}
                       onClick={async () => {
+                        if (gcalProdLocked) return
                         if (isGoogleConnected) {
                           googleCalendar.actions.disconnectCalendar()
                           setCalendarEvents([])
@@ -368,6 +390,8 @@ export default function Integrations() {
                         } else {
                           try {
                             await googleCalendar.actions.connectCalendar(formConfig, formCredentials)
+                            const events = await googleCalendar.actions.fetchUpcomingEvents(formConfig, formCredentials).catch(() => [])
+                            if (Array.isArray(events)) setCalendarEvents(events)
                             setTestResults(prev => ({ ...prev, google_calendar: { ok: 'Google account connected successfully!' } }))
                           } catch (err) {
                             setTestResults(prev => ({ ...prev, google_calendar: { error: err.message || 'Failed to connect.' } }))
@@ -375,7 +399,12 @@ export default function Integrations() {
                         }
                       }}
                     >
-                      {isGoogleConnected ? 'Disconnect' : 'Connect Account'}
+                      {gcalProdLocked ? (
+                        <>
+                          <Lock size={12} />
+                          <span>Locked in Production</span>
+                        </>
+                      ) : isGoogleConnected ? 'Disconnect' : 'Connect Account'}
                     </button>
                   </div>
                 )}
@@ -470,7 +499,7 @@ export default function Integrations() {
                   <button className="btn-primary btn-sm" disabled={savingId === integration.id} onClick={() => handleSave(integration)} style={{ minWidth: '80px' }}>
                     {savingId === integration.id ? 'Saving…' : 'Save'}
                   </button>
-                  <button className="btn-ghost btn-sm" disabled={!configured || result?.loading} onClick={() => handleTest(integration)}>
+                  <button className="btn-ghost btn-sm" disabled={!configured || result?.loading || (isGoogleCal && gcalProdLocked)} onClick={() => handleTest(integration)}>
                     {result?.loading ? 'Testing…' : 'Test'}
                   </button>
                 </div>

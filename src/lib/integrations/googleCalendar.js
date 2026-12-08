@@ -14,9 +14,24 @@
 // a sprint; each person authorizes individually (Google requires this —
 // there's no way to pre-authorize on everyone's behalf from the client).
 
+import { isLocalHost } from '../domain'
+
+export function isGoogleCalendarProductionLocked() {
+  if (typeof window === 'undefined') return false
+  const hostname = String(window.location?.hostname || '').toLowerCase()
+  const isProdHost = Boolean(import.meta.env.PROD) && !isLocalHost(hostname)
+  const allowInProd = import.meta.env.VITE_ENABLE_GOOGLE_CALENDAR_IN_PROD === 'true'
+  return isProdHost && !allowInProd
+}
+
+const PROD_LOCK_MSG = 'Connect to Google Calendar is locked in production pending Google verification.'
+
 let gisScriptPromise = null
 
 export function loadGis() {
+  if (isGoogleCalendarProductionLocked()) {
+    return Promise.reject(new Error(PROD_LOCK_MSG))
+  }
   if (gisScriptPromise) return gisScriptPromise
   gisScriptPromise = new Promise((resolve, reject) => {
     if (typeof window === 'undefined') return resolve()
@@ -89,6 +104,9 @@ function clearStoredToken() {
 }
 
 async function ensureAccessToken(clientId, forceSelectAccount = false) {
+  if (isGoogleCalendarProductionLocked()) {
+    throw new Error(PROD_LOCK_MSG)
+  }
   const existing = !forceSelectAccount ? getStoredToken() : null
   if (existing) return existing
   
@@ -100,7 +118,7 @@ async function ensureAccessToken(clientId, forceSelectAccount = false) {
     try {
       const client = window.google.accounts.oauth2.initTokenClient({
         client_id: (clientId || '').trim(),
-        scope: 'https://www.googleapis.com/auth/calendar.events.readonly https://www.googleapis.com/auth/calendar.events',
+        scope: 'https://www.googleapis.com/auth/calendar.events.readonly',
         error_callback: (err) => {
           console.error('Google OAuth Error:', err)
           const errType = err?.type || err?.message || ''
@@ -135,31 +153,10 @@ async function ensureAccessToken(clientId, forceSelectAccount = false) {
   })
 }
 
-async function createEvent(credentials, accessToken, event) {
-  const calendarId = credentials?.googleCalendarId || 'primary'
-  const res = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(event),
-    }
-  )
-  if (!res.ok) {
-    if (res.status === 401) {
-      cachedToken = null
-      cachedTokenExpiry = 0
-    }
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error?.message || `Google Calendar API error (${res.status}).`)
-  }
-  return res.json()
-}
-
 export const googleCalendar = {
   id: 'google_calendar',
   name: 'Google Calendar',
-  description: 'Push sprint start/end dates and the weekly meeting slot onto the team calendar.',
+  description: 'Read upcoming Google Calendar events into your workspace meeting agenda and calendar widget.',
   configFields: [],
   credentialFields: [
     { key: 'googleCalendarId', label: 'Calendar ID (optional — defaults to "primary")', placeholder: 'primary' },
@@ -177,48 +174,19 @@ export const googleCalendar = {
 
   actions: {
     async connectCalendar(config, credentials) {
+      if (isGoogleCalendarProductionLocked()) throw new Error(PROD_LOCK_MSG)
       const clientId = googleCalendar.getClientId(config)
       if (!clientId) throw new Error('Google Calendar Client ID not configured for this workspace.')
       return ensureAccessToken(clientId, true)
     },
 
-    async syncSprintDates(config, credentials, sprint) {
-      const clientId = googleCalendar.getClientId(config)
-      if (!clientId) throw new Error('Google Calendar Client ID not configured.')
-      const token = await ensureAccessToken(clientId, false)
-      return createEvent(credentials, token, {
-        summary: `Sprint ${sprint.number}${sprint.goal ? `: ${sprint.goal}` : ''}`,
-        start: { date: sprint.startDate },
-        end: { date: sprint.endDate },
-      })
-    },
-
-    async syncMeetingSlot(config, credentials, { date, sprintId }) {
-      const clientId = googleCalendar.getClientId(config)
-      if (!clientId) throw new Error('Google Calendar Client ID not configured.')
-      const token = await ensureAccessToken(clientId, false)
-      return createEvent(credentials, token, {
-        summary: 'Sprint planning & review',
-        description: sprintId ? `Sprint ID: ${sprintId}` : undefined,
-        start: { date },
-        end: { date },
-      })
-    },
-
     async testConnection(config, credentials) {
-      const clientId = googleCalendar.getClientId(config)
-      if (!clientId) throw new Error('Google Calendar Client ID not configured.')
-      const token = await ensureAccessToken(clientId, false)
-      const now = new Date()
-      return createEvent(credentials, token, {
-        summary: 'Paper5 Calendar Sync Test',
-        description: 'If you are seeing this, your personal Google Calendar integration is working successfully!',
-        start: { dateTime: now.toISOString() },
-        end: { dateTime: new Date(now.getTime() + 30 * 60000).toISOString() },
-      })
+      if (isGoogleCalendarProductionLocked()) throw new Error(PROD_LOCK_MSG)
+      return this.fetchUpcomingEvents(config, credentials)
     },
 
     async fetchUpcomingEvents(config, credentials) {
+      if (isGoogleCalendarProductionLocked()) throw new Error(PROD_LOCK_MSG)
       const clientId = googleCalendar.getClientId(config)
       if (!clientId) throw new Error('Google Calendar Client ID not configured.')
       const token = await ensureAccessToken(clientId, false)
@@ -249,10 +217,12 @@ export const googleCalendar = {
     },
 
     hasValidToken() {
+      if (isGoogleCalendarProductionLocked()) return false
       return Boolean(getStoredToken())
     },
 
     wasConnected() {
+      if (isGoogleCalendarProductionLocked()) return false
       try {
         return (
           (typeof localStorage !== 'undefined' && localStorage.getItem('paper5_gcal_connected') === 'true') ||

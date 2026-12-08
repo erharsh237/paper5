@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { INTEGRATIONS } from '../lib/integrations'
 import { subscribeIntegrationConfig, subscribeIntegrationCredentials } from '../lib/integrations/config'
-import { loadGis } from '../lib/integrations/googleCalendar'
+import { loadGis, isGoogleCalendarProductionLocked } from '../lib/integrations/googleCalendar'
 import { useWorkspace } from '../lib/WorkspaceContext'
 import { getPlanLimits } from '../lib/plans'
+import { Lock } from 'lucide-react'
 
 const googleCalendar = INTEGRATIONS.find(i => i.id === 'google_calendar')
 
@@ -38,10 +39,13 @@ export default function CalendarWidget({ user, onSelectEvent, selectedEventId })
     return () => { unsub1(); unsub2() }
   }, [workspaceId, user?.id, user?.uid])
 
-  // 2. Load GIS script in background
+  const isProdLocked = isGoogleCalendarProductionLocked()
+
+  // 2. Load GIS script in background (skip when locked in production)
   useEffect(() => {
+    if (isProdLocked) return
     loadGis().catch(() => {})
-  }, [])
+  }, [isProdLocked])
 
   // 3. Persistent session restore on page refresh
   useEffect(() => {
@@ -56,10 +60,12 @@ export default function CalendarWidget({ user, onSelectEvent, selectedEventId })
       }
     } catch (e) {}
 
+    if (isProdLocked) return
+
     if (googleCalendar.isConfigured(config) && (hasValidToken || wasConnected) && calendarEvents.length === 0 && !fetchingEvents) {
       handleSilentRefresh()
     }
-  }, [config.googleCalendarClientId, credentials.googleCalendarId])
+  }, [config.googleCalendarClientId, credentials.googleCalendarId, isProdLocked])
 
   async function handleSilentRefresh() {
     setFetchingEvents(true)
@@ -81,6 +87,10 @@ export default function CalendarWidget({ user, onSelectEvent, selectedEventId })
 
   // 1-Click Connect: Directly open Google OAuth account selection popup
   async function handleConnectClick() {
+    if (isProdLocked) {
+      setCalendarError('Connect to Google Calendar is currently locked in production pending Google verification.')
+      return
+    }
     setCalendarError('')
     setFetchingEvents(true)
     try {
@@ -174,20 +184,32 @@ export default function CalendarWidget({ user, onSelectEvent, selectedEventId })
             </svg>
           </div>
           <h3 style={{ margin: '0 0 6px 0', fontSize: '14px', fontWeight: 600, color: 'var(--text, #0F172A)' }}>
-            Connect Google Calendar
+            {isProdLocked ? 'Google Calendar Locked in Production' : 'Connect Google Calendar'}
           </h3>
-          <p style={{ margin: '0 0 16px 0', fontSize: '12.5px', color: 'var(--muted, #64748B)', maxWidth: '320px', lineHeight: 1.5 }}>
-            Sync your upcoming meetings, sprint planning, and reviews directly to your workspace.
+          <p style={{ margin: '0 0 16px 0', fontSize: '12.5px', color: 'var(--muted, #64748B)', maxWidth: '340px', lineHeight: 1.5 }}>
+            {isProdLocked
+              ? 'Connecting Google Calendar is temporarily locked on production while Google completes OAuth verification.'
+              : 'Sync your upcoming meetings, sprint planning, and reviews directly to your workspace.'}
           </p>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
             <button 
               type="button"
               className="btn-primary" 
               onClick={handleConnectClick} 
-              disabled={fetchingEvents}
-              style={{ padding: '8px 20px', fontSize: '13px' }}
+              disabled={fetchingEvents || isProdLocked}
+              title={isProdLocked ? 'Locked in production pending Google OAuth verification' : 'Connect Google Calendar'}
+              style={{
+                padding: '8px 20px',
+                fontSize: '13px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                opacity: isProdLocked ? 0.55 : 1,
+                cursor: isProdLocked ? 'not-allowed' : 'pointer'
+              }}
             >
-              {fetchingEvents ? 'Opening account list…' : 'Connect Google Calendar'}
+              {isProdLocked && <Lock size={14} />}
+              <span>{isProdLocked ? 'Locked in Production' : (fetchingEvents ? 'Opening account list…' : 'Connect Google Calendar')}</span>
             </button>
             <button 
               type="button"
