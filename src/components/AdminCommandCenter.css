@@ -3193,10 +3193,6 @@
   color: #09090b !important;
 }
 
-.dock-brand-icon img {
-  filter: grayscale(1) contrast(1.08);
-}
-
 .bento-left-dock {
   background: #ffffff !important;
   border-color: #e4e4e7 !important;
@@ -3711,10 +3707,6 @@ html[data-theme="dark"] .bento-canvas {
 [data-theme="dark"] .dock-brand-icon {
   background: #18181b !important;
   border-color: #27272a !important;
-}
-
-[data-theme="dark"] .dock-brand-icon img {
-  filter: grayscale(1) invert(1) contrast(1.1);
 }
 
 [data-theme="dark"] .dock-brand-text {
