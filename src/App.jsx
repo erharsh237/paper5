@@ -233,6 +233,15 @@ function AdminGuard({ children }) {
   return children
 }
 
+function OwnerAdminGuard({ children }) {
+  const { workspaceId, isAdmin, isOwner, loadingWorkspace } = useWorkspace()
+  if (loadingWorkspace) return <WorkspaceSkeleton showHeader />
+  if (!isAdmin && !isOwner) {
+    return <Navigate to={`/${workspaceId}`} replace />
+  }
+  return children
+}
+
 export default function App() {
   useLivePresenceTracker()
   const location = useLocation()
@@ -389,7 +398,7 @@ export default function App() {
                           <Route path="workflow" element={<WorkflowPage />} />
                           <Route path="team" element={<Dashboard />} />
                           <Route path="meeting" element={<Meeting />} />
-                          <Route path="analytics" element={<Analytics />} />
+                          <Route path="analytics" element={<OwnerAdminGuard><Analytics /></OwnerAdminGuard>} />
                           <Route path="integrations" element={<Integrations />} />
                           <Route path="settings" element={<AdminGuard><Settings /></AdminGuard>} />
                           <Route path="profile" element={<Profile />} />

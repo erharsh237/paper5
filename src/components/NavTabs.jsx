@@ -85,7 +85,8 @@ const PRIMARY = [
 ]
 
 export default function NavTabs() {
-  const { workspaceId, isAdmin, onlineCount } = useWorkspace()
+  const { workspaceId, isAdmin, isOwner, onlineCount } = useWorkspace()
+  const isPrivilegedRole = Boolean(isAdmin || isOwner)
 
   const getPath = (path) => `/${workspaceId}${path === '/' ? '' : path}`
 
@@ -93,10 +94,12 @@ export default function NavTabs() {
     scheduleBackgroundPrefetch(true)
   }, [])
 
+  const visibleTabs = PRIMARY.filter((item) => item.to !== '/analytics' || isPrivilegedRole)
+
   return (
     <div className="nav-tabs-wrapper">
       <nav className="nav-tabs" aria-label="Main Navigation">
-        {PRIMARY.map((item) => (
+        {visibleTabs.map((item) => (
           <NavLink
             key={item.to}
             to={getPath(item.to)}

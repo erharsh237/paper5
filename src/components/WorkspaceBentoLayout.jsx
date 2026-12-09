@@ -294,12 +294,12 @@ export default function WorkspaceBentoLayout({ children }) {
         if (e.key === '2') { e.preventDefault(); navigate(`/${workspaceId}/team`) }
         if (e.key === '3') { e.preventDefault(); navigate(`/${workspaceId}/workflow`) }
         if (e.key === '4') { e.preventDefault(); navigate(`/${workspaceId}/meeting`) }
-        if (e.key === '5') { e.preventDefault(); navigate(`/${workspaceId}/analytics`) }
+        if (e.key === '5' && isPrivilegedRole) { e.preventDefault(); navigate(`/${workspaceId}/analytics`) }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [workspaceId, navigate, toggleSidebar])
+  }, [workspaceId, navigate, toggleSidebar, isPrivilegedRole])
 
   // Dynamic header metadata based on current sub-path
   const headerMeta = useMemo(() => {
@@ -583,15 +583,17 @@ export default function WorkspaceBentoLayout({ children }) {
                   <span className="dock-tooltip">Meetings (⌘4)</span>
                 </NavLink>
 
-                <NavLink
-                  to={`/${workspaceId}/analytics`}
-                  className={({ isActive }) => `dock-btn ${isActive ? 'active' : ''}`}
-                  aria-label="Velocity & Analytics"
-                >
-                  <TrendingUp size={19} />
-                  <span className="dock-label">Velocity</span>
-                  <span className="dock-tooltip">Analytics (⌘5)</span>
-                </NavLink>
+                {isPrivilegedRole && (
+                  <NavLink
+                    to={`/${workspaceId}/analytics`}
+                    className={({ isActive }) => `dock-btn ${isActive ? 'active' : ''}`}
+                    aria-label="Velocity & Analytics"
+                  >
+                    <TrendingUp size={19} />
+                    <span className="dock-label">Velocity</span>
+                    <span className="dock-tooltip">Analytics (⌘5)</span>
+                  </NavLink>
+                )}
 
                 <div className="dock-nav-divider" />
 
