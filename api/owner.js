@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { setCorsHeaders } from './_cors.js'
 import { checkRateLimit } from './_rateLimit.js'
 import { sanitizeError } from './_errors.js'
+import { getOnboardingMonitorOverview } from './_onboardingEmails.js'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const BASE_EXCLUDED_EMAILS = ['owner@paper5.co']
@@ -151,7 +152,8 @@ const ACTION_PERMISSIONS = {
   'admins.list': 'admins:read',
   'admins.invite': 'admins:write',
   'admins.create': 'admins:write',
-  'admins.update': 'admins:write'
+  'admins.update': 'admins:write',
+  'onboarding.overview': 'overview:read'
 }
 
 /**
@@ -2019,6 +2021,14 @@ export default async function handler(req, res) {
       })
 
       return res.status(200).json({ ok: true, patch })
+    }
+
+    // ==========================================================================
+    // 9B. MODULE: ONBOARDING EMAIL DRIP MONITOR
+    // ==========================================================================
+    if (action === 'onboarding.overview') {
+      const overview = await getOnboardingMonitorOverview(supabaseAdmin)
+      return res.status(200).json(overview)
     }
 
     // ==========================================================================

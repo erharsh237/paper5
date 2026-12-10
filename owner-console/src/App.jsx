@@ -21,6 +21,8 @@ import { FeatureFlags } from './modules/FeatureFlags'
 import { PlatformAnnouncements } from './modules/PlatformAnnouncements'
 import { GrowthAttribution } from './modules/GrowthAttribution'
 import { AdminRbac } from './modules/AdminRbac'
+import { PaperclipStudio } from './modules/PaperclipStudio'
+import { OnboardingEmails } from './modules/OnboardingEmails'
 
 export function App() {
   const [session, setSession] = useState(null)
@@ -137,7 +139,8 @@ export function App() {
       'platform_audit_logs',
       'feature_flags',
       'announcements',
-      'platform_admins'
+      'platform_admins',
+      'onboarding_email_logs'
     ]
 
     let channel = supabase.channel('owner-console-live')
@@ -234,23 +237,27 @@ export function App() {
       />
 
       {/* Sub-header Banner (Like "Good morning, Elena") */}
-      <div className="max-w-[1720px] w-full mx-auto px-6 sm:px-8 lg:px-10 pt-6 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 font-mono">
-            Paper5 Platform • {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+      {currentModule !== 'paperclip' && (
+        <div className="max-w-[1720px] w-full mx-auto px-6 sm:px-8 lg:px-10 pt-6 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 font-mono">
+              Paper5 Platform • {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
+              {getGreeting()}, {capitalizedName}
+            </h1>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
-            {getGreeting()}, {capitalizedName}
-          </h1>
         </div>
-      </div>
+      )}
 
       {/* Main Content Viewport */}
       <main className="max-w-[1720px] w-full mx-auto px-6 sm:px-8 lg:px-10 py-4 pb-12 flex-1" key={refreshKey}>
         {currentModule === 'command-center' && (
           <CommandCenter onNavigate={setCurrentModule} />
         )}
+        {currentModule === 'paperclip' && <PaperclipStudio />}
         {currentModule === 'users' && <UserManagement />}
+        {currentModule === 'onboarding' && <OnboardingEmails />}
         {currentModule === 'workspaces' && <WorkspaceManagement />}
         {currentModule === 'billing' && <BillingSubscriptions />}
         {currentModule === 'analytics' && <ProductAnalytics />}
@@ -273,8 +280,16 @@ export function App() {
 
       {/* Admin Passkey Security Modal */}
       {passkeyModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4">
+        <div
+          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPasskeyModalOpen(false)
+          }}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">

@@ -8,6 +8,7 @@ import { sanitizeText } from './_formSecurity.js'
 import { getPlanLimits } from '../src/lib/plans.js'
 import { isWorkflowUnlocked } from '../src/lib/workflows.js'
 import { resolveEffectiveUserPlan, resolveWorkspacePlanFromRecord, checkSprintLockAllowed, checkSprintCreateAllowed } from './_planGuards.js'
+import { sendEventLifecycleEmail } from './_onboardingEmails.js'
 
 async function getWorkspacePlanId(supabaseAdmin, workspaceId) {
   const { data } = await supabaseAdmin
@@ -221,6 +222,23 @@ export default async function handler(req, res) {
     if (action === 'close_sprint') {
       const { error } = await supabaseAdmin.from('sprints').update({ status: 'completed' }).eq('id', id).eq('workspace_id', workspaceId)
       if (error) throw error
+
+      try {
+        const [{ data: wsRow }, { data: spRow }] = await Promise.all([
+          supabaseAdmin.from('workspaces').select('name, created_by').eq('id', workspaceId).maybeSingle(),
+          supabaseAdmin.from('sprints').select('name').eq('id', id).maybeSingle()
+        ])
+        if (wsRow?.created_by) {
+          await sendEventLifecycleEmail(supabaseAdmin, {
+            userId: wsRow.created_by,
+            templateKey: 'sprint_completed',
+            extra: {
+              sprintName: spRow?.name || 'your sprint',
+              workspaceName: wsRow.name || 'your workspace'
+            }
+          })
+        }
+      } catch (_) {}
 
       await logAdminAction(supabaseAdmin, {
         workspaceId,

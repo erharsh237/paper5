@@ -11,12 +11,16 @@ import {
   Megaphone,
   TrendingUp,
   KeyRound,
-  Database
+  Database,
+  Bot,
+  Mail
 } from 'lucide-react'
 
 export const MODULES = [
   { id: 'command-center', name: 'Overview', icon: LayoutDashboard },
+  { id: 'paperclip', name: 'Paperclip AI', icon: Bot },
   { id: 'users', name: 'Users', icon: Users },
+  { id: 'onboarding', name: 'Onboarding Emails', icon: Mail },
   { id: 'workspaces', name: 'Workspaces', icon: Briefcase },
   { id: 'billing', name: 'Billing', icon: CreditCard },
   { id: 'analytics', name: 'Analytics', icon: BarChart3 },

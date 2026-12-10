@@ -1,5 +1,14 @@
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
+import {
+  escapeHtml,
+  resolveFirstName,
+  LIFECYCLE_EMAIL_TEMPLATES,
+  renderLifecycleTemplate,
+  getTransactionalReferenceTemplates
+} from './_emailTemplates.js'
+
+export { escapeHtml, resolveFirstName }
 
 const TOTAL_STEPS = 7
 const MIN_GAP_BETWEEN_EMAILS_MS = 20 * 60 * 60 * 1000
@@ -40,16 +49,6 @@ export function isOnboardingEligibleUser(user, { excludedEmails = new Set(), exc
   return true
 }
 
-export function escapeHtml(value) {
-  if (value === null || value === undefined) return ''
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
 function getSupabaseAdmin() {
   const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/["']/g, '').trim()
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY || '').replace(/["']/g, '').trim()
@@ -88,15 +87,6 @@ export function verifyUnsubscribeToken(userId, sig, secret = getUnsubscribeSecre
 function getAppBaseUrl() {
   const raw = (process.env.VITE_APP_SITE_URL || 'https://app.paper5.co').trim().replace(/\/+$/, '')
   return raw.startsWith('http') ? raw : 'https://app.paper5.co'
-}
-
-export function resolveFirstName(user = {}) {
-  const raw = String(user.full_name || user.username || (user.email ? user.email.split('@')[0] : '') || '')
-    .replace(/[._-]+/g, ' ')
-    .trim()
-  if (!raw) return 'there'
-  const first = raw.split(/\s+/)[0]
-  return first.charAt(0).toUpperCase() + first.slice(1)
 }
 
 function buildStepIndicatorHtml(activeStep) {
@@ -352,7 +342,7 @@ export function renderOnboardingEmail({ user, stepConfig, appBaseUrl = getAppBas
   return { subject: stepConfig.subject, html, text }
 }
 
-async function dispatchResendOnboardingEmail({ user, stepConfig, unsubscribeUrl }) {
+async function dispatchResendPayload({ toEmail, subject, html, text, unsubscribeUrl }) {
   const resendApiKey = (process.env.RESEND_API_KEY || process.env.VITE_RESEND_API_KEY || '').trim()
   if (!resendApiKey) {
     return { sent: false, error: 'RESEND_API_KEY not configured' }
@@ -370,7 +360,6 @@ async function dispatchResendOnboardingEmail({ user, stepConfig, unsubscribeUrl 
     'support@paper5.co'
   ).trim()
 
-  const { subject, html, text } = renderOnboardingEmail({ user, stepConfig, unsubscribeUrl })
   const headers = {}
   if (unsubscribeUrl) {
     headers['List-Unsubscribe'] = `<${unsubscribeUrl}>`
@@ -386,7 +375,7 @@ async function dispatchResendOnboardingEmail({ user, stepConfig, unsubscribeUrl 
       },
       body: JSON.stringify({
         from: fromEmail,
-        to: [user.email],
+        to: [toEmail],
         reply_to: replyTo,
         subject,
         html,
@@ -405,11 +394,17 @@ async function dispatchResendOnboardingEmail({ user, stepConfig, unsubscribeUrl 
   }
 }
 
-export function buildUserOnboardingContext({ user, workspaceIds = [], workspaces = [], memberCountsByWs = new Map(), inviteCountsByWs = new Map(), integrationByWs = new Map() }) {
+async function dispatchResendOnboardingEmail({ user, stepConfig, unsubscribeUrl }) {
+  const { subject, html, text } = renderOnboardingEmail({ user, stepConfig, unsubscribeUrl })
+  return dispatchResendPayload({ toEmail: user.email, subject, html, text, unsubscribeUrl })
+}
+
+export function buildUserOnboardingContext({ user, workspaceIds = [], workspaces = [], memberCountsByWs = new Map(), inviteCountsByWs = new Map(), integrationByWs = new Map(), sprintCountsByWs = new Map() }) {
   let hasGithub = false
   let hasTeamMembersOrInvites = false
   let hasNotificationChannel = false
   let hasReportToken = false
+  let sprintCount = 0
 
   for (const wsId of workspaceIds) {
     const intCfg = integrationByWs.get(wsId)
@@ -418,6 +413,7 @@ export function buildUserOnboardingContext({ user, workspaceIds = [], workspaces
     if ((memberCountsByWs.get(wsId) || 0) > 1 || (inviteCountsByWs.get(wsId) || 0) > 0) {
       hasTeamMembersOrInvites = true
     }
+    sprintCount += sprintCountsByWs.get(wsId) || 0
   }
 
   for (const ws of workspaces) {
@@ -427,10 +423,12 @@ export function buildUserOnboardingContext({ user, workspaceIds = [], workspaces
 
   return {
     userId: user.id,
+    planId: String(user.billing_plan_id || 'starter').toLowerCase(),
     hasGithub,
     hasTeamMembersOrInvites,
     hasNotificationChannel,
-    hasReportToken
+    hasReportToken,
+    sprintCount
   }
 }
 
@@ -462,6 +460,43 @@ export function pickNextOnboardingStep({ userCreatedAt, logs = [], userContext, 
   }
 
   return { action: 'none', skipsToRecord }
+}
+
+export function pickNextLifecycleTemplate({ userCreatedAt, onboardingLogs = [], lifecycleLogs = [], userContext, nowMs = Date.now() }) {
+  const nowDate = new Date(nowMs)
+  const createdMs = userCreatedAt ? new Date(userCreatedAt).getTime() : nowMs
+  const accountAgeDays = Math.max(0, (nowMs - createdMs) / (24 * 60 * 60 * 1000))
+
+  const allSentLogs = [
+    ...(onboardingLogs || []).filter((l) => l.status === 'sent' && l.sent_at),
+    ...(lifecycleLogs || []).filter((l) => l.status === 'sent' && l.sent_at)
+  ]
+  const lastSentMs = allSentLogs.reduce((max, l) => Math.max(max, new Date(l.sent_at).getTime()), 0)
+  if (lastSentMs > 0 && nowMs - lastSentMs < MIN_GAP_BETWEEN_EMAILS_MS) {
+    return null
+  }
+
+  const completedKeys = new Set(
+    (lifecycleLogs || [])
+      .filter((l) => l.status === 'sent' || l.status === 'skipped')
+      .map((l) => l.template_key)
+  )
+
+  // Prioritize active holiday specials (Christmas Dec 24-26, New Year Dec 31-Jan 2) before regular scheduled drips
+  const prioritized = [
+    ...LIFECYCLE_EMAIL_TEMPLATES.filter((t) => t.category === 'special'),
+    ...LIFECYCLE_EMAIL_TEMPLATES.filter((t) => t.category !== 'special')
+  ]
+
+  for (const tpl of prioritized) {
+    if (tpl.minAgeDays === null || tpl.minAgeDays === undefined) continue
+    if (completedKeys.has(tpl.key)) continue
+    if (accountAgeDays < tpl.minAgeDays) continue
+    if (typeof tpl.isEligible === 'function' && !tpl.isEligible(userContext, nowDate)) continue
+    return tpl
+  }
+
+  return null
 }
 
 /**
@@ -512,71 +547,42 @@ export async function sendImmediateWelcomeEmail(supabaseAdmin, user) {
   }
 }
 
-export async function handleCronOnboarding(req, res) {
-  res.setHeader('Content-Type', 'application/json')
-  const authHeader = req.headers.authorization || ''
-  const cronSecret = process.env.CRON_SECRET
-  const isAuthorized = cronSecret && (
-    authHeader === `Bearer ${cronSecret}` ||
-    req.headers['x-cron-secret'] === cronSecret
-  )
-  if (!isAuthorized) {
-    return res.status(401).json({ error: 'Unauthorized cron trigger.' })
+async function loadOnboardingWorkspaceLookups(supabaseAdmin, userIds) {
+  if (!userIds || userIds.length === 0) {
+    return {
+      wsIdsByUser: new Map(),
+      wsById: new Map(),
+      memberCountsByWs: new Map(),
+      inviteCountsByWs: new Map(),
+      integrationByWs: new Map()
+    }
   }
 
-  const supabaseAdmin = getSupabaseAdmin()
-  if (!supabaseAdmin) return res.status(500).json({ error: 'Server configuration error.' })
-
-  const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body || '{}') } catch (_) { return {} } })() : (req.body || {})
-  const dryRun = req.query?.dryRun === 'true' || body?.dryRun === true
-
-  const { data: users = [], error: usersErr } = await supabaseAdmin
-    .from('users')
-    .select('id, email, full_name, username, billing_status, onboarding_unsubscribed, created_at')
-    .neq('onboarding_unsubscribed', true)
-    .order('created_at', { ascending: true })
-    .limit(500)
-
-  if (usersErr) {
-    return res.status(500).json({ error: usersErr.message })
-  }
-
-  const exclusions = await getExcludedOnboardingTargets(supabaseAdmin)
-  const eligibleUsers = (users || []).filter((u) => isOnboardingEligibleUser(u, exclusions))
-  if (eligibleUsers.length === 0) {
-    return res.status(200).json({ ok: true, dryRun, eligible: 0, sent: 0, skipped: 0, details: [] })
-  }
-
-  const userIds = eligibleUsers.map((u) => u.id)
-
-  const [{ data: allLogs = [] }, { data: memberships = [] }] = await Promise.all([
-    supabaseAdmin.from('onboarding_email_logs').select('user_id, step, status, sent_at').in('user_id', userIds),
-    supabaseAdmin.from('workspace_members').select('workspace_id, user_id').in('user_id', userIds)
-  ])
+  const { data: memberships = [] } = await supabaseAdmin
+    .from('workspace_members')
+    .select('workspace_id, user_id')
+    .in('user_id', userIds)
 
   const workspaceIds = [...new Set((memberships || []).map((m) => m.workspace_id).filter(Boolean))]
   let workspaces = []
   let allWsMembers = []
   let allWsInvites = []
   let allIntegrations = []
+  let allSprints = []
 
   if (workspaceIds.length > 0) {
-    const [wsRes, memRes, invRes, intRes] = await Promise.all([
+    const [wsRes, memRes, invRes, intRes, spRes] = await Promise.all([
       supabaseAdmin.from('workspaces').select('id, settings').in('id', workspaceIds),
       supabaseAdmin.from('workspace_members').select('workspace_id').in('workspace_id', workspaceIds),
       supabaseAdmin.from('invites').select('workspace_id').in('workspace_id', workspaceIds),
-      supabaseAdmin.from('integrationConfig').select('workspace_id, github_repo, slackWebhookUrl').in('workspace_id', workspaceIds)
+      supabaseAdmin.from('integrationConfig').select('workspace_id, github_repo, slackWebhookUrl').in('workspace_id', workspaceIds),
+      supabaseAdmin.from('sprints').select('workspace_id').in('workspace_id', workspaceIds)
     ])
     workspaces = wsRes.data || []
     allWsMembers = memRes.data || []
     allWsInvites = invRes.data || []
     allIntegrations = intRes.data || []
-  }
-
-  const logsByUser = new Map()
-  for (const log of allLogs || []) {
-    if (!logsByUser.has(log.user_id)) logsByUser.set(log.user_id, [])
-    logsByUser.get(log.user_id).push(log)
+    allSprints = spRes.data || []
   }
 
   const wsIdsByUser = new Map()
@@ -595,6 +601,135 @@ export async function handleCronOnboarding(req, res) {
     inviteCountsByWs.set(inv.workspace_id, (inviteCountsByWs.get(inv.workspace_id) || 0) + 1)
   }
   const integrationByWs = new Map(allIntegrations.map((i) => [i.workspace_id, i]))
+  const sprintCountsByWs = new Map()
+  for (const s of allSprints) {
+    sprintCountsByWs.set(s.workspace_id, (sprintCountsByWs.get(s.workspace_id) || 0) + 1)
+  }
+
+  return { wsIdsByUser, wsById, memberCountsByWs, inviteCountsByWs, integrationByWs, sprintCountsByWs }
+}
+
+function getUserContextFromLookups(user, lookups) {
+  const userWsIds = lookups.wsIdsByUser.get(user.id) || []
+  const userWorkspaces = userWsIds.map((id) => lookups.wsById.get(id)).filter(Boolean)
+  return buildUserOnboardingContext({
+    user,
+    workspaceIds: userWsIds,
+    workspaces: userWorkspaces,
+    memberCountsByWs: lookups.memberCountsByWs,
+    inviteCountsByWs: lookups.inviteCountsByWs,
+    integrationByWs: lookups.integrationByWs,
+    sprintCountsByWs: lookups.sprintCountsByWs
+  })
+}
+
+async function fetchLifecycleLogsSafe(supabaseAdmin, userIds = null) {
+  try {
+    let q = supabaseAdmin
+      .from('lifecycle_email_logs')
+      .select('id, user_id, template_key, category, status, skip_reason, resend_id, sent_at')
+      .order('sent_at', { ascending: false })
+      .limit(1000)
+    if (Array.isArray(userIds)) {
+      if (userIds.length === 0) return { available: true, rows: [] }
+      q = q.in('user_id', userIds)
+    }
+    const { data, error } = await q
+    if (error) return { available: false, rows: [] }
+    return { available: true, rows: data || [] }
+  } catch (_) {
+    return { available: false, rows: [] }
+  }
+}
+
+export async function sendEventLifecycleEmail(supabaseAdmin, { userId, templateKey, extra = {} }) {
+  if (!supabaseAdmin || !userId || !templateKey) return { sent: false, reason: 'missing_args' }
+  const tpl = LIFECYCLE_EMAIL_TEMPLATES.find((t) => t.key === templateKey)
+  if (!tpl) return { sent: false, reason: 'unknown_template' }
+
+  try {
+    const [{ data: user }, exclusions] = await Promise.all([
+      supabaseAdmin
+        .from('users')
+        .select('id, email, full_name, username, billing_status, onboarding_unsubscribed')
+        .eq('id', userId)
+        .maybeSingle(),
+      getExcludedOnboardingTargets(supabaseAdmin)
+    ])
+
+    if (!isOnboardingEligibleUser(user, exclusions)) {
+      return { sent: false, reason: 'ineligible' }
+    }
+
+    const sig = signUnsubscribeToken(user.id)
+    const appBaseUrl = getAppBaseUrl()
+    const unsubscribeUrl = sig
+      ? `${appBaseUrl}/api/unsubscribe-onboarding?uid=${encodeURIComponent(user.id)}&sig=${encodeURIComponent(sig)}`
+      : ''
+
+    const { subject, html, text } = renderLifecycleTemplate({ template: tpl, user, extra, appBaseUrl, unsubscribeUrl })
+    const result = await dispatchResendPayload({ toEmail: user.email, subject, html, text, unsubscribeUrl })
+
+    try {
+      await supabaseAdmin.from('lifecycle_email_logs').upsert(
+        {
+          user_id: user.id,
+          template_key: tpl.key,
+          category: tpl.category,
+          status: result.sent ? 'sent' : 'failed',
+          skip_reason: result.sent ? null : String(result.error || 'send_failed').slice(0, 200),
+          resend_id: result.resendId || null,
+          sent_at: new Date().toISOString()
+        },
+        { onConflict: 'user_id,template_key' }
+      )
+    } catch (_) {}
+
+    return result
+  } catch (err) {
+    return { sent: false, error: err?.message }
+  }
+}
+
+export async function runOnboardingDrip(supabaseAdmin, { dryRun = false } = {}) {
+  if (!supabaseAdmin) throw new Error('Supabase admin client is required.')
+
+  const { data: users = [], error: usersErr } = await supabaseAdmin
+    .from('users')
+    .select('id, email, full_name, username, billing_plan_id, billing_status, onboarding_unsubscribed, created_at')
+    .neq('onboarding_unsubscribed', true)
+    .order('created_at', { ascending: true })
+    .limit(500)
+
+  if (usersErr) {
+    throw new Error(usersErr.message)
+  }
+
+  const exclusions = await getExcludedOnboardingTargets(supabaseAdmin)
+  const eligibleUsers = (users || []).filter((u) => isOnboardingEligibleUser(u, exclusions))
+  if (eligibleUsers.length === 0) {
+    return { ok: true, dryRun, eligible: 0, sent: 0, skipped: 0, failed: 0, details: [] }
+  }
+
+  const userIds = eligibleUsers.map((u) => u.id)
+
+  const [{ data: allLogs = [] }, lifecycleRes, lookups] = await Promise.all([
+    supabaseAdmin.from('onboarding_email_logs').select('user_id, step, status, sent_at').in('user_id', userIds),
+    fetchLifecycleLogsSafe(supabaseAdmin, userIds),
+    loadOnboardingWorkspaceLookups(supabaseAdmin, userIds)
+  ])
+
+  const logsByUser = new Map()
+  for (const log of allLogs || []) {
+    if (!logsByUser.has(log.user_id)) logsByUser.set(log.user_id, [])
+    logsByUser.get(log.user_id).push(log)
+  }
+
+  const lifecycleLogsByUser = new Map()
+  for (const log of lifecycleRes.rows || []) {
+    if (!lifecycleLogsByUser.has(log.user_id)) lifecycleLogsByUser.set(log.user_id, [])
+    lifecycleLogsByUser.get(log.user_id).push(log)
+  }
 
   const nowMs = Date.now()
   const appBaseUrl = getAppBaseUrl()
@@ -604,20 +739,13 @@ export async function handleCronOnboarding(req, res) {
   const details = []
 
   for (const user of eligibleUsers) {
-    const userWsIds = wsIdsByUser.get(user.id) || []
-    const userWorkspaces = userWsIds.map((id) => wsById.get(id)).filter(Boolean)
-    const userContext = buildUserOnboardingContext({
-      user,
-      workspaceIds: userWsIds,
-      workspaces: userWorkspaces,
-      memberCountsByWs,
-      inviteCountsByWs,
-      integrationByWs
-    })
+    const userContext = getUserContextFromLookups(user, lookups)
+    const userOnboardingLogs = logsByUser.get(user.id) || []
+    const userLifecycleLogs = lifecycleLogsByUser.get(user.id) || []
 
     const decision = pickNextOnboardingStep({
       userCreatedAt: user.created_at,
-      logs: logsByUser.get(user.id) || [],
+      logs: userOnboardingLogs,
       userContext,
       nowMs
     })
@@ -636,6 +764,66 @@ export async function handleCronOnboarding(req, res) {
     skipped += decision.skipsToRecord.length
 
     if (decision.action !== 'send') {
+      // Check extended lifecycle & holiday templates when core onboarding isn't sending in this run
+      const nextLifecycle = lifecycleRes.available
+        ? pickNextLifecycleTemplate({
+            userCreatedAt: user.created_at,
+            onboardingLogs: userOnboardingLogs,
+            lifecycleLogs: userLifecycleLogs,
+            userContext,
+            nowMs
+          })
+        : null
+
+      if (nextLifecycle) {
+        if (dryRun) {
+          sent += 1
+          details.push({
+            email: user.email,
+            action: 'would_send_lifecycle',
+            templateKey: nextLifecycle.key,
+            subject: nextLifecycle.subject,
+            skippedSteps: decision.skipsToRecord.map((s) => s.step)
+          })
+          continue
+        }
+
+        const sig = signUnsubscribeToken(user.id)
+        const unsubscribeUrl = sig
+          ? `${appBaseUrl}/api/unsubscribe-onboarding?uid=${encodeURIComponent(user.id)}&sig=${encodeURIComponent(sig)}`
+          : ''
+        const { subject, html, text } = renderLifecycleTemplate({
+          template: nextLifecycle,
+          user,
+          appBaseUrl,
+          unsubscribeUrl
+        })
+        const result = await dispatchResendPayload({ toEmail: user.email, subject, html, text, unsubscribeUrl })
+        await supabaseAdmin.from('lifecycle_email_logs').upsert(
+          {
+            user_id: user.id,
+            template_key: nextLifecycle.key,
+            category: nextLifecycle.category,
+            status: result.sent ? 'sent' : 'failed',
+            skip_reason: result.sent ? null : String(result.error || 'send_failed').slice(0, 200),
+            resend_id: result.resendId || null,
+            sent_at: new Date().toISOString()
+          },
+          { onConflict: 'user_id,template_key' }
+        )
+
+        if (result.sent) sent += 1
+        else failed += 1
+
+        details.push({
+          email: user.email,
+          action: result.sent ? 'sent_lifecycle' : 'failed_lifecycle',
+          templateKey: nextLifecycle.key,
+          error: result.error || undefined
+        })
+        continue
+      }
+
       details.push({
         email: user.email,
         action: decision.action,
@@ -686,7 +874,7 @@ export async function handleCronOnboarding(req, res) {
     })
   }
 
-  return res.status(200).json({
+  return {
     ok: true,
     dryRun,
     eligible: eligibleUsers.length,
@@ -694,7 +882,308 @@ export async function handleCronOnboarding(req, res) {
     skipped,
     failed,
     details
+  }
+}
+
+export async function sendOnboardingPreviewEmail({ step = 1, toEmail, firstName = 'there' }) {
+  const stepNum = Number(step)
+  const stepConfig = ONBOARDING_STEPS.find((s) => s.step === stepNum)
+  if (!stepConfig) {
+    return { sent: false, error: 'Invalid onboarding step (must be 1-7).' }
+  }
+  const cleanEmail = String(toEmail || '').trim().toLowerCase()
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { sent: false, error: 'Valid recipient email is required.' }
+  }
+  return dispatchResendOnboardingEmail({
+    user: { id: 'preview', email: cleanEmail, full_name: firstName },
+    stepConfig,
+    unsubscribeUrl: ''
   })
+}
+
+export async function getOnboardingMonitorOverview(supabaseAdmin) {
+  if (!supabaseAdmin) throw new Error('Supabase admin client is required.')
+
+  const [exclusions, usersRes, logsRes, lifecycleRes] = await Promise.all([
+    getExcludedOnboardingTargets(supabaseAdmin),
+    supabaseAdmin
+      .from('users')
+      .select('id, email, full_name, username, billing_plan_id, billing_status, onboarding_unsubscribed, onboarding_unsubscribed_at, created_at')
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabaseAdmin
+      .from('onboarding_email_logs')
+      .select('id, user_id, step, status, skip_reason, resend_id, sent_at')
+      .order('sent_at', { ascending: false })
+      .limit(1000),
+    fetchLifecycleLogsSafe(supabaseAdmin)
+  ])
+
+  if (usersRes.error) throw new Error(usersRes.error.message)
+  if (logsRes.error) throw new Error(logsRes.error.message)
+
+  const allUsers = usersRes.data || []
+  const logs = logsRes.data || []
+
+  const externalUsers = allUsers.filter((u) => {
+    if (!u?.id || !u?.email) return false
+    const cleanEmail = String(u.email).trim().toLowerCase()
+    if (TEST_EMAIL_RE.test(cleanEmail)) return false
+    if (exclusions.excludedEmails.has(cleanEmail) || exclusions.excludedUserIds.has(String(u.id).trim())) return false
+    return u.billing_status !== 'suspended'
+  })
+
+  const userById = new Map(allUsers.map((u) => [u.id, u]))
+  const logsByUser = new Map()
+  for (const l of logs) {
+    if (!logsByUser.has(l.user_id)) logsByUser.set(l.user_id, [])
+    logsByUser.get(l.user_id).push(l)
+  }
+
+  const externalUserIdsList = externalUsers.map((u) => u.id)
+  const externalUserIds = new Set(externalUserIdsList)
+  const lookups = await loadOnboardingWorkspaceLookups(supabaseAdmin, externalUserIdsList)
+  const stepStatsMap = new Map(
+    ONBOARDING_STEPS.map((s) => [
+      s.step,
+      {
+        step: s.step,
+        minAgeDays: s.minAgeDays,
+        subject: s.subject,
+        headline: s.headline,
+        sentCount: 0,
+        skippedCount: 0,
+        failedCount: 0
+      }
+    ])
+  )
+
+  let totalSent = 0
+  let totalSkipped = 0
+  let totalFailed = 0
+
+  for (const log of logs) {
+    if (!externalUserIds.has(log.user_id)) continue
+    const st = stepStatsMap.get(log.step)
+    if (!st) continue
+    if (log.status === 'sent') {
+      st.sentCount += 1
+      totalSent += 1
+    } else if (log.status === 'skipped') {
+      st.skippedCount += 1
+      totalSkipped += 1
+    } else if (log.status === 'failed') {
+      st.failedCount += 1
+      totalFailed += 1
+    }
+  }
+
+  const nowMs = Date.now()
+  const userRows = externalUsers.map((u) => {
+    const userLogs = logsByUser.get(u.id) || []
+    const steps = {}
+    let completedSteps = 0
+    let lastSentAt = null
+    for (const l of userLogs) {
+      steps[l.step] = {
+        status: l.status,
+        skipReason: l.skip_reason || null,
+        resendId: l.resend_id || null,
+        sentAt: l.sent_at
+      }
+      if (l.status === 'sent' || l.status === 'skipped') completedSteps += 1
+      if (l.status === 'sent' && l.sent_at && (!lastSentAt || new Date(l.sent_at) > new Date(lastSentAt))) {
+        lastSentAt = l.sent_at
+      }
+    }
+
+    const userContext = getUserContextFromLookups(u, lookups)
+    const decision = u.onboarding_unsubscribed
+      ? { action: 'unsubscribed' }
+      : pickNextOnboardingStep({
+          userCreatedAt: u.created_at,
+          logs: userLogs,
+          userContext,
+          nowMs
+        })
+
+    return {
+      id: u.id,
+      email: u.email,
+      name: u.full_name || u.username || u.email.split('@')[0],
+      createdAt: u.created_at,
+      unsubscribed: Boolean(u.onboarding_unsubscribed),
+      unsubscribedAt: u.onboarding_unsubscribed_at || null,
+      completedSteps,
+      totalSteps: TOTAL_STEPS,
+      lastSentAt,
+      nextAction: decision.action,
+      nextStep: decision.stepConfig?.step || null,
+      steps
+    }
+  })
+
+  const unsubscribedCount = userRows.filter((u) => u.unsubscribed).length
+  const eligibleActiveCount = userRows.length - unsubscribedCount
+  const finishedCount = userRows.filter((u) => u.completedSteps >= TOTAL_STEPS).length
+  const completionRate = userRows.length > 0 ? Math.round((finishedCount / userRows.length) * 100) : 0
+
+  const lifecycleLogs = lifecycleRes.rows || []
+  const lifecycleCountsByKey = new Map()
+  for (const log of lifecycleLogs) {
+    if (!externalUserIds.has(log.user_id)) continue
+    if (!lifecycleCountsByKey.has(log.template_key)) {
+      lifecycleCountsByKey.set(log.template_key, { sent: 0, skipped: 0, failed: 0 })
+    }
+    const counts = lifecycleCountsByKey.get(log.template_key)
+    if (log.status === 'sent') {
+      counts.sent += 1
+      totalSent += 1
+    } else if (log.status === 'skipped') {
+      counts.skipped += 1
+      totalSkipped += 1
+    } else if (log.status === 'failed') {
+      counts.failed += 1
+      totalFailed += 1
+    }
+  }
+
+  const appBaseUrl = getAppBaseUrl()
+  const previewSampleUser = { id: 'preview', full_name: 'Harsh Pal', email: 'harsh@paper5.co' }
+
+  const templateCatalog = [
+    ...ONBOARDING_STEPS.map((s) => {
+      const st = stepStatsMap.get(s.step)
+      return {
+        key: `onboarding_step_${s.step}`,
+        category: 'onboarding',
+        name: `Step ${s.step}: ${s.headline}`,
+        triggerLabel: `Day ${s.minAgeDays} after signup`,
+        subject: s.subject,
+        sentCount: st?.sentCount || 0,
+        skippedCount: st?.skippedCount || 0,
+        failedCount: st?.failedCount || 0,
+        previewHtml: renderOnboardingEmail({ user: previewSampleUser, stepConfig: s, appBaseUrl, unsubscribeUrl: '' }).html
+      }
+    }),
+    ...LIFECYCLE_EMAIL_TEMPLATES.map((t) => {
+      const counts = lifecycleCountsByKey.get(t.key) || { sent: 0, skipped: 0, failed: 0 }
+      return {
+        key: t.key,
+        category: t.category,
+        name: t.name,
+        triggerLabel: t.triggerLabel,
+        subject: t.subject,
+        sentCount: counts.sent,
+        skippedCount: counts.skipped,
+        failedCount: counts.failed,
+        previewHtml: renderLifecycleTemplate({ template: t, user: previewSampleUser, appBaseUrl, unsubscribeUrl: '' }).html
+      }
+    }),
+    ...getTransactionalReferenceTemplates(appBaseUrl).map((t) => ({
+      ...t,
+      sentCount: null,
+      skippedCount: null,
+      failedCount: null
+    }))
+  ]
+
+  const mergedLogs = [
+    ...logs
+      .filter((l) => externalUserIds.has(l.user_id))
+      .map((l) => {
+        const u = userById.get(l.user_id)
+        const stepCfg = ONBOARDING_STEPS.find((s) => s.step === l.step)
+        return {
+          id: l.id,
+          userId: l.user_id,
+          email: u?.email || 'Unknown user',
+          stepLabel: `Step ${l.step}`,
+          subject: stepCfg?.subject || `Step ${l.step}`,
+          status: l.status,
+          skipReason: l.skip_reason || null,
+          resendId: l.resend_id || null,
+          sentAt: l.sent_at
+        }
+      }),
+    ...lifecycleLogs
+      .filter((l) => externalUserIds.has(l.user_id))
+      .map((l) => {
+        const u = userById.get(l.user_id)
+        const tplCfg = LIFECYCLE_EMAIL_TEMPLATES.find((t) => t.key === l.template_key)
+        return {
+          id: l.id,
+          userId: l.user_id,
+          email: u?.email || 'Unknown user',
+          stepLabel: tplCfg?.name || l.template_key,
+          subject: tplCfg?.subject || l.template_key,
+          status: l.status,
+          skipReason: l.skip_reason || null,
+          resendId: l.resend_id || null,
+          sentAt: l.sent_at
+        }
+      })
+  ]
+    .sort((a, b) => new Date(b.sentAt || 0).getTime() - new Date(a.sentAt || 0).getTime())
+    .slice(0, 50)
+
+  return {
+    config: {
+      resendConfigured: Boolean((process.env.RESEND_API_KEY || process.env.VITE_RESEND_API_KEY || '').trim()),
+      cronSecretConfigured: Boolean((process.env.CRON_SECRET || '').trim()),
+      lifecycleTableReady: lifecycleRes.available,
+      fromEmail: (
+        process.env.ONBOARDING_FROM_EMAIL ||
+        process.env.RESEND_FROM_EMAIL ||
+        process.env.SENDER_EMAIL ||
+        'Paper5 <hello@paper5.co>'
+      ).trim(),
+      replyTo: (process.env.ONBOARDING_REPLY_TO || process.env.REPLY_TO_EMAIL || 'support@paper5.co').trim(),
+      founderName: (process.env.ONBOARDING_FOUNDER_NAME || 'Team Paper5').trim(),
+      cronSchedule: '0 10 * * *'
+    },
+    kpis: {
+      trackedUsers: userRows.length,
+      eligibleActive: eligibleActiveCount,
+      unsubscribedCount,
+      totalSent,
+      totalSkipped,
+      totalFailed,
+      completionRate,
+      totalTemplates: templateCatalog.length
+    },
+    steps: Array.from(stepStatsMap.values()),
+    users: userRows,
+    recentLogs: mergedLogs,
+    templateCatalog
+  }
+}
+
+export async function handleCronOnboarding(req, res) {
+  res.setHeader('Content-Type', 'application/json')
+  const authHeader = req.headers.authorization || ''
+  const cronSecret = process.env.CRON_SECRET
+  const isAuthorized = cronSecret && (
+    authHeader === `Bearer ${cronSecret}` ||
+    req.headers['x-cron-secret'] === cronSecret
+  )
+  if (!isAuthorized) {
+    return res.status(401).json({ error: 'Unauthorized cron trigger.' })
+  }
+
+  const supabaseAdmin = getSupabaseAdmin()
+  if (!supabaseAdmin) return res.status(500).json({ error: 'Server configuration error.' })
+
+  const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body || '{}') } catch (_) { return {} } })() : (req.body || {})
+  const dryRun = req.query?.dryRun === 'true' || body?.dryRun === true
+
+  try {
+    const result = await runOnboardingDrip(supabaseAdmin, { dryRun })
+    return res.status(200).json(result)
+  } catch (err) {
+    return res.status(500).json({ error: err?.message || 'Onboarding cron execution failed.' })
+  }
 }
 
 export async function handleUnsubscribeOnboarding(req, res) {

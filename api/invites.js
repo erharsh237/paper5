@@ -4,6 +4,7 @@ import { authenticateUser, verifyWorkspaceAccess } from './_auth.js'
 import { checkRateLimit } from './_rateLimit.js'
 import { sanitizeError } from './_errors.js'
 import { isValidEmail, sanitizeText } from './_formSecurity.js'
+import { sendEventLifecycleEmail } from './_onboardingEmails.js'
 
 const TRUSTED_APP_URLS = new Set([
   'https://app.paper5.co',
@@ -269,6 +270,7 @@ export default async function handler(req, res) {
   try {
     let acceptedWorkspaceId = workspaceId || null
     let targetUserId = userId || null
+    let acceptedViaNewInvite = false
 
     if (!targetUserId && cleanEmail && hasElevatedAccess) {
       try {
@@ -378,6 +380,7 @@ export default async function handler(req, res) {
         }
 
         if (allInvites.length > 0) {
+          acceptedViaNewInvite = true
           try { await supabaseAdmin.from('invites').delete().ilike('email', cleanEmail) } catch (_) {}
           try { await supabaseAdmin.from('workspace_invites').delete().ilike('email', cleanEmail) } catch (_) {}
         }
@@ -481,6 +484,18 @@ export default async function handler(req, res) {
             .eq('user_id', targetUserId)
             .maybeSingle()
           role = memRow?.role || null
+        }
+        if (acceptedViaNewInvite && wsData?.created_by && wsData.created_by !== targetUserId) {
+          try {
+            await sendEventLifecycleEmail(supabaseAdmin, {
+              userId: wsData.created_by,
+              templateKey: 'teammate_joined',
+              extra: {
+                memberEmail: cleanEmail || 'A teammate',
+                workspaceName: wsData.name || 'your workspace'
+              }
+            })
+          } catch (_) {}
         }
       } catch (wsErr) {
         console.warn('Workspace fetch notice:', wsErr)
