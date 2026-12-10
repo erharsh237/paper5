@@ -3,7 +3,42 @@ import crypto from 'crypto'
 
 const TOTAL_STEPS = 7
 const MIN_GAP_BETWEEN_EMAILS_MS = 20 * 60 * 60 * 1000
-const TEST_EMAIL_RE = /(@paper5\.test|@example\.com|\+loadtest|loadtest)/i
+const TEST_EMAIL_RE = /(@paper5\.co$|@paper5\.test$|@example\.com$|\+loadtest|loadtest)/i
+
+async function getExcludedOnboardingTargets(supabaseAdmin) {
+  const excludedEmails = new Set()
+  const excludedUserIds = new Set()
+
+  const envLists = [
+    process.env.ONBOARDING_EXCLUDED_EMAILS || '',
+    process.env.OWNER_CONSOLE_ADMIN_EMAILS || ''
+  ]
+  for (const raw of envLists) {
+    for (const item of raw.split(',')) {
+      const clean = item.trim().toLowerCase()
+      if (clean) excludedEmails.add(clean)
+    }
+  }
+
+  try {
+    const { data } = await supabaseAdmin.from('platform_admins').select('user_id, email')
+    for (const row of data || []) {
+      if (row?.email) excludedEmails.add(String(row.email).trim().toLowerCase())
+      if (row?.user_id) excludedUserIds.add(String(row.user_id).trim())
+    }
+  } catch (_) {}
+
+  return { excludedEmails, excludedUserIds }
+}
+
+export function isOnboardingEligibleUser(user, { excludedEmails = new Set(), excludedUserIds = new Set() } = {}) {
+  if (!user?.id || !user?.email) return false
+  if (user.onboarding_unsubscribed || user.billing_status === 'suspended') return false
+  const cleanEmail = String(user.email).trim().toLowerCase()
+  if (TEST_EMAIL_RE.test(cleanEmail)) return false
+  if (excludedEmails.has(cleanEmail) || excludedUserIds.has(String(user.id).trim())) return false
+  return true
+}
 
 export function escapeHtml(value) {
   if (value === null || value === undefined) return ''
@@ -435,7 +470,8 @@ export function pickNextOnboardingStep({ userCreatedAt, logs = [], userContext, 
  */
 export async function sendImmediateWelcomeEmail(supabaseAdmin, user) {
   if (!supabaseAdmin || !user?.id || !user?.email) return { sent: false, reason: 'missing_user' }
-  if (user.onboarding_unsubscribed || user.billing_status === 'suspended' || TEST_EMAIL_RE.test(user.email)) {
+  const exclusions = await getExcludedOnboardingTargets(supabaseAdmin)
+  if (!isOnboardingEligibleUser(user, exclusions)) {
     return { sent: false, reason: 'ineligible' }
   }
 
@@ -505,9 +541,8 @@ export async function handleCronOnboarding(req, res) {
     return res.status(500).json({ error: usersErr.message })
   }
 
-  const eligibleUsers = (users || []).filter(
-    (u) => u.email && u.billing_status !== 'suspended' && !TEST_EMAIL_RE.test(u.email)
-  )
+  const exclusions = await getExcludedOnboardingTargets(supabaseAdmin)
+  const eligibleUsers = (users || []).filter((u) => isOnboardingEligibleUser(u, exclusions))
   if (eligibleUsers.length === 0) {
     return res.status(200).json({ ok: true, dryRun, eligible: 0, sent: 0, skipped: 0, details: [] })
   }
