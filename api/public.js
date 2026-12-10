@@ -10,6 +10,7 @@ import {
 import { handleGithubWebhook } from './_githubWebhook.js'
 import { handleSendDigest, handlePublicSprintReport, handleCronDigest } from './_shippedDigest.js'
 import { handleScanBlockers, handleCronBlockerScan } from './_blockerDetector.js'
+import { handleCronOnboarding, handleUnsubscribeOnboarding } from './_onboardingEmails.js'
 
 const ACTION_HANDLERS = {
   contact: handleContact,
@@ -25,7 +26,9 @@ const ACTION_HANDLERS = {
   'sprint-report': handlePublicSprintReport,
   'cron-digest': handleCronDigest,
   'scan-blockers': handleScanBlockers,
-  'cron-blockers': handleCronBlockerScan
+  'cron-blockers': handleCronBlockerScan,
+  'cron-onboarding': handleCronOnboarding,
+  'unsubscribe-onboarding': handleUnsubscribeOnboarding
 }
 
 /**
@@ -47,6 +50,7 @@ function resolveAction(req) {
   if (pathname === '/api/send-digest') return 'send-digest'
   if (pathname === '/api/sprint-report') return 'sprint-report'
   if (pathname === '/api/scan-blockers') return 'scan-blockers'
+  if (pathname === '/api/unsubscribe-onboarding') return 'unsubscribe-onboarding'
   if (pathname === '/api/500' || pathname === '/500') return '500'
   return 'not-found'
 }

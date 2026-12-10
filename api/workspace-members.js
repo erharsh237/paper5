@@ -6,6 +6,7 @@ import { sanitizeError } from './_errors.js'
 import { logAdminAction } from './_audit.js'
 import { isWorkflowUnlocked } from '../src/lib/workflows.js'
 import { checkWorkspaceCreationAllowed, resolveEffectiveUserPlan, validateWorkspaceSettingsPatch } from './_planGuards.js'
+import { sendImmediateWelcomeEmail } from './_onboardingEmails.js'
 
 function parseBody(req) {
   if (req.body && typeof req.body === 'object') return req.body
@@ -104,6 +105,12 @@ export default async function handler(req, res) {
 
       if (insertErr) {
         return res.status(500).json({ error: sanitizeError(insertErr) })
+      }
+
+      if (inserted) {
+        try {
+          await sendImmediateWelcomeEmail(supabaseAdmin, inserted)
+        } catch (_) {}
       }
 
       return res.status(200).json({ success: true, user: inserted })

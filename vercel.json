@@ -89,6 +89,10 @@
       "destination": "/api/public?action=scan-blockers"
     },
     {
+      "source": "/api/unsubscribe-onboarding",
+      "destination": "/api/public?action=unsubscribe-onboarding"
+    },
+    {
       "source": "/api/forgot-password",
       "destination": "/api/public?action=forgot-password"
     },
@@ -348,6 +352,10 @@
     {
       "path": "/api/public?action=cron-digest",
       "schedule": "0 17 * * 5"
+    },
+    {
+      "path": "/api/public?action=cron-onboarding",
+      "schedule": "0 10 * * *"
     }
   ]
 }
