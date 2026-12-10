@@ -5,9 +5,38 @@ import { checkRateLimit } from './_rateLimit.js'
 import { sanitizeError } from './_errors.js'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const AUTHORIZED_ADMIN_EMAILS = ['admin_harshpal@paper5.co', 'admin_paper5@paper5.co']
-const DUMMY_EMAILS = [...AUTHORIZED_ADMIN_EMAILS, 'owner@paper5.co']
-const EXCLUDED_EMAILS_FILTER = `(${DUMMY_EMAILS.map(e => `"${e}"`).join(',')})`
+const BASE_EXCLUDED_EMAILS = ['owner@paper5.co']
+
+function getAllowedAdminEmails() {
+  const raw = process.env.OWNER_CONSOLE_ADMIN_EMAILS || ''
+  return raw
+    .split(',')
+    .map(e => e.trim().toLowerCase())
+    .filter(Boolean)
+}
+
+async function getExcludedEmailsFilter(supabaseAdmin, { ownersOnly = false } = {}) {
+  const emails = new Set([...BASE_EXCLUDED_EMAILS, ...getAllowedAdminEmails()])
+  try {
+    let q = supabaseAdmin.from('platform_admins').select('email, role')
+    if (ownersOnly) q = q.eq('role', 'owner')
+    const { data } = await q
+    for (const row of (data || [])) {
+      if (row?.email) emails.add(row.email.toLowerCase())
+    }
+  } catch (_) {}
+  return `(${Array.from(emails).map(e => `"${e}"`).join(',')})`
+}
+
+async function isProtectedPlatformAdmin(supabaseAdmin, userId, email) {
+  const cleanEmail = (email || '').toLowerCase()
+  if (cleanEmail && getAllowedAdminEmails().includes(cleanEmail)) return true
+  if (!userId && !cleanEmail) return false
+  let q = supabaseAdmin.from('platform_admins').select('id').eq('is_active', true)
+  q = userId ? q.eq('user_id', userId) : q.ilike('email', cleanEmail)
+  const { data } = await q.maybeSingle()
+  return Boolean(data)
+}
 
 function isValidUuid(val) {
   return typeof val === 'string' && UUID_REGEX.test(val.trim())
@@ -184,9 +213,10 @@ async function verifyPlatformAdmin(req, supabaseAdmin, action) {
   }
 
   const user = authData.user
+  const allowedEmails = getAllowedAdminEmails()
 
   // STRICT ADMIN ACCESS CONTROL: ONLY authorized admin accounts are permitted
-  if (!AUTHORIZED_ADMIN_EMAILS.includes(user.email?.toLowerCase())) {
+  if (allowedEmails.length > 0 && !allowedEmails.includes(user.email?.toLowerCase())) {
     return { error: 'Access denied: Unauthorized administrator account.', status: 403 }
   }
 
@@ -197,7 +227,7 @@ async function verifyPlatformAdmin(req, supabaseAdmin, action) {
     .eq('user_id', user.id)
     .maybeSingle()
 
-  if (adminError || !adminRecord) {
+  if (adminError || !adminRecord || adminRecord.email?.toLowerCase() !== user.email?.toLowerCase()) {
     // Record denied attempt from unauthorized user
     await recordPlatformAudit(supabaseAdmin, {
       admin: { user_id: user.id, email: user.email || 'unknown', role: 'unauthorized' },
@@ -275,6 +305,62 @@ export default async function handler(req, res) {
   const action = req.query?.action || body.action || ''
 
   // ----------------------------------------------------------------------------
+  // SERVER-SIDE ADMIN AUTHENTICATION (Zero Client-Side Credential Exposure)
+  // ----------------------------------------------------------------------------
+  if (action === 'auth.login') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'POST required' })
+    const cleanEmail = sanitizeText(body.email, 150).toLowerCase()
+    const rawPassword = typeof body.password === 'string' ? body.password.trim() : ''
+
+    if (!cleanEmail || !rawPassword) {
+      return res.status(400).json({ error: 'Email and password are required.' })
+    }
+
+    const allowedEmails = getAllowedAdminEmails()
+    if (allowedEmails.length > 0 && !allowedEmails.includes(cleanEmail)) {
+      return res.status(401).json({ error: 'Invalid administrator credentials.' })
+    }
+
+    const { data: adminRecord } = await supabaseAdmin
+      .from('platform_admins')
+      .select('id, user_id, email, is_active')
+      .ilike('email', cleanEmail)
+      .eq('is_active', true)
+      .maybeSingle()
+
+    if (!adminRecord) {
+      return res.status(401).json({ error: 'Invalid administrator credentials.' })
+    }
+
+    const anonKey = (process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || serviceKey).replace(/["']/g, '').trim()
+    const authClient = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    })
+
+    const { data: signData, error: signErr } = await authClient.auth.signInWithPassword({
+      email: cleanEmail,
+      password: rawPassword
+    })
+
+    if (signErr || !signData?.session || !signData?.user || signData.user.id !== adminRecord.user_id) {
+      return res.status(401).json({ error: 'Invalid administrator credentials.' })
+    }
+
+    const passkeys = Array.isArray(signData.user.app_metadata?.passkeys) ? signData.user.app_metadata.passkeys : []
+    if (passkeys.length > 0) {
+      return res.status(200).json({ ok: true, hasPasskey: true })
+    }
+
+    return res.status(200).json({
+      ok: true,
+      hasPasskey: false,
+      access_token: signData.session.access_token,
+      refresh_token: signData.session.refresh_token,
+      user: signData.user
+    })
+  }
+
+  // ----------------------------------------------------------------------------
   // SPECIAL BOOTSTRAP ACTION (One-Time Initialization)
   // ----------------------------------------------------------------------------
   if (action === 'admins.bootstrap') {
@@ -315,6 +401,7 @@ export default async function handler(req, res) {
     if (action === 'overview' || action === 'metrics') {
       const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
       const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+      const excludedFilter = await getExcludedEmailsFilter(supabaseAdmin)
 
       const [
         usersCountRes,
@@ -334,21 +421,21 @@ export default async function handler(req, res) {
         signupsWeekRes,
         workspacesTodayRes
       ] = await Promise.all([
-        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', EXCLUDED_EMAILS_FILTER),
+        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', excludedFilter),
         supabaseAdmin.from('workspaces').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('workspaces').select('id', { count: 'exact', head: true }).eq('is_active', true),
         supabaseAdmin.from('sprints').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('deadlines').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('platform_audit_logs').select('*').order('created_at', { ascending: false }).limit(25),
         supabaseAdmin.from('support_tickets').select('id', { count: 'exact', head: true }).in('status', ['open', 'in_progress']),
-        supabaseAdmin.from('users').select('id, billing_plan_id, billing_status').not('email', 'in', EXCLUDED_EMAILS_FILTER),
-        supabaseAdmin.from('users').select('id, email, full_name, username, billing_plan_id, billing_status, legal_accepted_version, legal_accepted_at, created_at').not('email', 'in', EXCLUDED_EMAILS_FILTER).order('created_at', { ascending: false }).limit(8),
+        supabaseAdmin.from('users').select('id, billing_plan_id, billing_status').not('email', 'in', excludedFilter),
+        supabaseAdmin.from('users').select('id, email, full_name, username, billing_plan_id, billing_status, legal_accepted_version, legal_accepted_at, created_at').not('email', 'in', excludedFilter).order('created_at', { ascending: false }).limit(8),
         supabaseAdmin.from('workspaces').select('id, name, created_by, is_active, billing_plan_id, billing_status, settings, created_at').order('created_at', { ascending: false }).limit(8),
         supabaseAdmin.from('feature_flags').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('platform_announcements').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('workspace_members').select('workspace_id', { count: 'exact', head: true }),
-        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', EXCLUDED_EMAILS_FILTER).gte('created_at', oneDayAgo),
-        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', EXCLUDED_EMAILS_FILTER).gte('created_at', oneWeekAgo),
+        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', excludedFilter).gte('created_at', oneDayAgo),
+        supabaseAdmin.from('users').select('id', { count: 'exact', head: true }).not('email', 'in', excludedFilter).gte('created_at', oneWeekAgo),
         supabaseAdmin.from('workspaces').select('id', { count: 'exact', head: true }).gte('created_at', oneDayAgo)
       ])
 
@@ -438,11 +525,12 @@ export default async function handler(req, res) {
       const search = sanitizeText(req.query?.search || body.search || '', 100)
       const tierFilter = sanitizeText(req.query?.tier || body.tier || '', 20).toLowerCase()
       const { limit, offset } = sanitizePagination(req.query?.limit || body.limit, req.query?.offset || body.offset)
+      const excludedFilter = await getExcludedEmailsFilter(supabaseAdmin)
 
       let query = supabaseAdmin
         .from('users')
         .select('id, email, full_name, avatar_url, billing_plan_id, billing_status, created_at')
-        .not('email', 'in', EXCLUDED_EMAILS_FILTER)
+        .not('email', 'in', excludedFilter)
         .order('created_at', { ascending: false })
 
       if (search) {
@@ -739,8 +827,8 @@ export default async function handler(req, res) {
 
       const email = targetUser.email?.toLowerCase()
 
-      // GUARD: Never allow suspending Platform Owner
-      if (AUTHORIZED_ADMIN_EMAILS.includes(email)) {
+      // GUARD: Never allow suspending Platform Owner or platform admins
+      if (await isProtectedPlatformAdmin(supabaseAdmin, userId, email)) {
         return res.status(403).json({ error: 'Security Policy Violation: The Platform Owner account cannot be suspended.' })
       }
 
@@ -1221,7 +1309,7 @@ export default async function handler(req, res) {
 
       if (ws.created_by) {
         const { data: ownerUser } = await supabaseAdmin.from('users').select('id, email').eq('id', ws.created_by).maybeSingle()
-        if (ownerUser && !AUTHORIZED_ADMIN_EMAILS.includes(ownerUser.email?.toLowerCase())) {
+        if (ownerUser && !(await isProtectedPlatformAdmin(supabaseAdmin, ownerUser.id, ownerUser.email))) {
           bannedOwnerEmail = ownerUser.email.toLowerCase()
 
           if (!targetIp) {
@@ -1322,11 +1410,12 @@ export default async function handler(req, res) {
     // 4. MODULE: BILLING & SUBSCRIPTIONS
     // ==========================================================================
     if (action === 'billing.overview') {
+      const excludedFilter = await getExcludedEmailsFilter(supabaseAdmin)
       const [usersRes, overridesMap] = await Promise.all([
         supabaseAdmin
           .from('users')
           .select('id, email, billing_plan_id, billing_status, created_at')
-          .not('email', 'in', EXCLUDED_EMAILS_FILTER),
+          .not('email', 'in', excludedFilter),
         fetchActiveOverridesMap(supabaseAdmin)
       ])
 
@@ -1936,10 +2025,11 @@ export default async function handler(req, res) {
     // 10. MODULE: PLATFORM ADMINS & RBAC MANAGEMENT
     // ==========================================================================
     if (action === 'admins.list') {
+      const excludedOwnersFilter = await getExcludedEmailsFilter(supabaseAdmin, { ownersOnly: true })
       const { data, error } = await supabaseAdmin
         .from('platform_admins')
         .select('id, user_id, email, role, permissions, is_active, bootstrap_initial, notes, created_at, updated_at')
-        .not('email', 'in', EXCLUDED_EMAILS_FILTER)
+        .not('email', 'in', excludedOwnersFilter)
         .order('created_at', { ascending: true })
 
       if (error) return res.status(400).json({ error: error.message })

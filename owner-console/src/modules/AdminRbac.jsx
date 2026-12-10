@@ -231,7 +231,7 @@ export function AdminRbac({ currentAdmin }) {
                 <input
                   type="email"
                   required
-                  placeholder="admin@paper5.co"
+                  placeholder="Enter admin email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="console-input w-full text-xs"

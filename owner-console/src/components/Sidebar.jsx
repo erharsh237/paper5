@@ -40,7 +40,7 @@ export function Sidebar({ currentModule, onSelectModule, adminProfile, onLogout 
         <div className="flex items-center justify-between p-2 rounded-md bg-[#0F1420] border border-[#1A2333]">
           <div className="overflow-hidden">
             <div className="text-xs font-medium text-white truncate max-w-[120px]">
-              {adminProfile?.email || 'admin@paper5.co'}
+              {adminProfile?.email || 'Platform Admin'}
             </div>
             <div className="text-[11px] text-[#64748B] capitalize">
               {adminProfile?.role || 'Owner'}

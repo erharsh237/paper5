@@ -32,35 +32,49 @@ export function LoginModal({ onLoginSuccess }) {
     setError(null)
 
     const cleanEmail = email.trim().toLowerCase()
-    const AUTHORIZED_ADMIN_EMAILS = ['admin_harshpal@paper5.co', 'admin_paper5@paper5.co']
-    if (!AUTHORIZED_ADMIN_EMAILS.includes(cleanEmail)) {
-      setError('Access denied: Unauthorized administrator account.')
+    if (!cleanEmail || !password.trim()) {
+      setError('Email and password are required.')
       setLoading(false)
       return
     }
 
     try {
       try { sessionStorage.setItem('owner_passkey_verifying', '1') } catch (_) {}
-      const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password: password.trim()
+      const authRes = await fetch('/api/owner?action=auth.login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'auth.login',
+          email: cleanEmail,
+          password: password.trim()
+        })
       })
+      const authJson = await authRes.json().catch(() => ({}))
 
-      if (authError) throw authError
-
-      if (data?.session) {
-        const hasPasskey = await checkHasPasskey(cleanEmail)
-        if (hasPasskey) {
-          await supabase.auth.signOut().catch(() => {})
-          setPendingEmail(cleanEmail)
-          setPasskeyStep(true)
-          setLoading(false)
-          await handlePasskeyVerify(cleanEmail)
-          return
-        }
-        try { sessionStorage.removeItem('owner_passkey_verifying') } catch (_) {}
-        onLoginSuccess(data.session.user)
+      if (!authRes.ok) {
+        throw new Error(authJson.error || 'Invalid administrator credentials.')
       }
+
+      if (authJson.hasPasskey) {
+        setPendingEmail(cleanEmail)
+        setPasskeyStep(true)
+        setLoading(false)
+        await handlePasskeyVerify(cleanEmail)
+        return
+      }
+
+      if (!authJson.access_token || !authJson.refresh_token) {
+        throw new Error('Authentication failed. Please verify credentials.')
+      }
+
+      const { data: sessData, error: sessError } = await supabase.auth.setSession({
+        access_token: authJson.access_token,
+        refresh_token: authJson.refresh_token
+      })
+      if (sessError) throw sessError
+
+      try { sessionStorage.removeItem('owner_passkey_verifying') } catch (_) {}
+      onLoginSuccess(sessData?.session?.user || authJson.user)
     } catch (err) {
       try { sessionStorage.removeItem('owner_passkey_verifying') } catch (_) {}
       console.error('Login error:', err)
@@ -135,7 +149,7 @@ export function LoginModal({ onLoginSuccess }) {
                 required
                 className="console-input w-full"
                 style={{ paddingLeft: '2.25rem' }}
-                placeholder="admin@paper5.co"
+                placeholder="Enter admin email"
                 autoComplete="off"
               />
             </div>

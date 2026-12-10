@@ -214,6 +214,10 @@ export default async function handler(req, res) {
           return res.status(401).json({ error: 'Invalid login credentials.' })
         }
 
+        if (signInData?.user?.app_metadata?.platform_admin_only) {
+          return res.status(403).json({ error: 'Invalid login credentials.' })
+        }
+
         // Enforce platform ban list AFTER password verification to prevent username enumeration
         const banCheck = await checkPlatformBan(req, supabaseAdmin, resolvedEmail)
         if (banCheck.banned) {
@@ -563,6 +567,14 @@ export default async function handler(req, res) {
     }
     if (!refresh_token || typeof refresh_token !== 'string') {
       return res.status(400).json({ error: 'refresh_token is required' })
+    }
+
+    const supabaseAdmin = getSupabaseAdmin()
+    if (supabaseAdmin) {
+      const { data: sessUserData } = await supabaseAdmin.auth.getUser(access_token).catch(() => ({ data: null }))
+      if (sessUserData?.user?.app_metadata?.platform_admin_only) {
+        return res.status(403).json({ error: 'Workspace access is not permitted for platform admin accounts.' })
+      }
     }
 
     // Session cookies (no Max-Age) so browsers clear them on browser close while keeping refreshes alive

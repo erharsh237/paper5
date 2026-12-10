@@ -167,6 +167,14 @@ export function AuthProvider({ children }) {
         setLoading(false)
         return
       }
+      if (session.user.app_metadata?.platform_admin_only) {
+        await supabase.auth.signOut().catch(() => {})
+        await sessionCookieApi.clear().catch(() => {})
+        setUser(null)
+        setUserData(null)
+        setLoading(false)
+        return
+      }
       
       const u = { 
         ...session.user, 
@@ -657,6 +665,13 @@ export function AuthProvider({ children }) {
       
       // 1. Standard sign in with Supabase Auth (hashed with bcrypt/Argon2)
       let { error, data } = await supabase.auth.signInWithPassword({ email: cleanE, password })
+
+      if (data?.user?.app_metadata?.platform_admin_only) {
+        await supabase.auth.signOut().catch(() => {})
+        const adminErr = new Error('Invalid login credentials.')
+        setAuthError('Invalid login credentials.')
+        throw adminErr
+      }
 
       // If user has a pending invite but has not registered their Auth credentials yet:
       if (error && (error.message?.includes('Invalid login credentials') || error.message?.includes('User not found'))) {
