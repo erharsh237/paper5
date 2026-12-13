@@ -349,7 +349,13 @@ export default async function handler(req, res) {
     }
 
     const passkeys = Array.isArray(signData.user.app_metadata?.passkeys) ? signData.user.app_metadata.passkeys : []
-    if (passkeys.length > 0) {
+    const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].toLowerCase()
+    const matchingPasskeys = passkeys.filter((k) => {
+      if (k?.rpID) return String(k.rpID).toLowerCase() === reqHost
+      // Legacy passkeys without rpID were registered on localhost or app.paper5.co
+      return reqHost === 'localhost' || reqHost === '127.0.0.1'
+    })
+    if (matchingPasskeys.length > 0) {
       return res.status(200).json({ ok: true, hasPasskey: true })
     }
 

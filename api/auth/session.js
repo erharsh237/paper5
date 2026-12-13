@@ -356,6 +356,7 @@ export default async function handler(req, res) {
           const existingKeys = Array.isArray(user.app_metadata?.passkeys) ? user.app_metadata.passkeys : []
           const newKey = {
             id: regCred.id,
+            rpID,
             publicKey: Buffer.from(regCred.publicKey).toString('base64url'),
             counter: regCred.counter,
             transports: credential?.response?.transports || [],
