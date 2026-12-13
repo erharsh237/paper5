@@ -96,7 +96,7 @@ async function fetchPaperclipJson(path, options = {}) {
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    throw new Error(data?.error || data?.message || `Papermate returned HTTP ${res.status}`)
+    throw new Error(data?.error || data?.message || `PaperMate returned HTTP ${res.status}`)
   }
   return data
 }
@@ -360,13 +360,13 @@ export function PaperclipStudio() {
               <AlertCircle className="w-5 h-5" />
             </div>
             <h3 className="text-sm font-bold text-slate-900">
-              {IS_LOCALHOST ? 'Papermate server is not running on port 3100' : `Papermate server is not reachable at ${PAPERCLIP_ORIGIN}`}
+              {IS_LOCALHOST ? 'PaperMate server is not running on port 3100' : `PaperMate server is not reachable at ${PAPERCLIP_ORIGIN}`}
             </h3>
             <p className="text-xs text-slate-500 max-w-md">
               {IS_LOCALHOST ? (
                 <>Start everything together in one terminal from <code className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800">e:\sprintos</code> using:</>
               ) : (
-                <>Ensure Papermate and its Cloudflare Tunnel are running locally with:</>
+                <>Ensure PaperMate and its Cloudflare Tunnel are running locally with:</>
               )}
             </p>
             <code className="px-3 py-1.5 rounded-xl bg-slate-900 text-slate-100 text-xs font-mono">
@@ -385,7 +385,7 @@ export function PaperclipStudio() {
           <iframe
             key={`${currentRoute.id}-${selectedCompanyId}-${iframeVersion}`}
             src={iframeSrc}
-            title="Papermate AI Workspace"
+            title="PaperMate AI Workspace"
             className="w-full h-full border-0 flex-1 bg-[#090B10]"
             allow="clipboard-read; clipboard-write"
           />
@@ -410,7 +410,7 @@ export function PaperclipStudio() {
                   <Users className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Pre-Made SaaS Teams for Papermate</h3>
+                  <h3 className="text-sm font-bold text-slate-900">Pre-Made SaaS Teams for PaperMate</h3>
                   <p className="text-xs text-slate-500">
                     Deploy coordinated agents straight into <strong>{selectedCompany?.name || 'paper5'}</strong> on Antigravity.
                   </p>
@@ -489,7 +489,7 @@ export function PaperclipStudio() {
               <div className="space-y-3">
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Papermate Built-in Catalog Teams ({catalogTeams.length})
+                    PaperMate Built-in Catalog Teams ({catalogTeams.length})
                   </h4>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Includes starter projects, skills, and routines overridden to run on Antigravity.

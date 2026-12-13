@@ -196,9 +196,9 @@ async function ensureService({ name, port, cwd, commandLine, env, beforeStart })
 
 console.log('Paper5 Unified Launcher')
 console.log('-----------------------')
-console.log('  Admin Console (+ Papermate AI): http://localhost:5174')
+console.log('  Admin Console (+ PaperMate AI): http://localhost:5174')
 if (!skipApp) console.log('  SprintOS Web App:               http://localhost:3000')
-console.log('  Papermate AI Engine:            http://localhost:3100')
+console.log('  PaperMate AI Engine:            http://localhost:3100')
 console.log('')
 
 if (!skipApp) {

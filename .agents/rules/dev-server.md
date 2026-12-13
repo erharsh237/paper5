@@ -9,5 +9,5 @@ description: Always use npm run start:all when starting local dev servers in Spr
 - `npm run start:all` automatically starts and coordinates:
   - SprintOS Web App (`http://localhost:3000`)
   - Admin / Owner Console (`http://localhost:5174`)
-  - Paperclip AI Engine (`http://localhost:3100`)
+  - PaperMate AI Engine (`http://localhost:3100`)
 - If the user's first prompt in a new session asks to start the server/app/console, run `npm run start:all` right away as a daemon.

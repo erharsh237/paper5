@@ -61,7 +61,7 @@ const NAV_GROUPS = [
       { id: 'rbac', name: 'Admins & Audit', desc: 'Roles, admins & audit trail', icon: KeyRound }
     ]
   },
-  { id: 'paperclip', name: 'Papermate AI' }
+  { id: 'paperclip', name: 'PaperMate AI' }
 ]
 
 export function Header({
