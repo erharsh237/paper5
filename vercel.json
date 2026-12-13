@@ -4,6 +4,17 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "^ops\\.paper5\\.co$"
+        }
+      ],
+      "destination": "/_console",
+      "statusCode": 307
+    },
+    {
       "source": "/:path*",
       "has": [
         {
