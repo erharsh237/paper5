@@ -59,6 +59,7 @@ function findMinGitUsrBin() {
 function buildPaperclipEnv() {
   const env = { ...process.env }
   env.PAPERCLIP_UI_DEV_MIDDLEWARE ??= 'false'
+  env.PAPERCLIP_ALLOWED_HOSTNAMES ??= 'papermate.paper5.co,localhost,127.0.0.1'
   env.PAPERCLIP_RUNNER_BINARY ??= path.join(
     paperclipRoot,
     'packages',
