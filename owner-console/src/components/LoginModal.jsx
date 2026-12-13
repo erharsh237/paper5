@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Mail, Lock, AlertCircle, KeyRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { checkHasPasskey, loginWithPasskey } from '../lib/passkeys'
+import paper5Logo from '../../../src/assets/logo.png'
 
 export function LoginModal({ onLoginSuccess }) {
   const [email, setEmail] = useState('')
@@ -96,9 +97,7 @@ export function LoginModal({ onLoginSuccess }) {
     <div className="fixed inset-0 z-50 bg-[#F0F2F5] flex items-center justify-center p-4">
       <div className="w-full max-w-sm p-7 rounded-3xl bg-white border border-black/[0.06] shadow-xl space-y-6">
         <div className="text-center">
-          <div className="w-9 h-9 rounded-full border-2 border-slate-900 mx-auto flex items-center justify-center mb-3">
-            <div className="w-3 h-3 rounded-full bg-slate-900" />
-          </div>
+          <img src={paper5Logo} alt="Paper5" className="w-10 h-10 mx-auto mb-3 object-contain" />
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">Paper5 Admin</h2>
           <p className="text-xs text-slate-500 mt-1">Sign in to platform control plane</p>
         </div>
