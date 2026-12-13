@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
       name: 'local-owner-api-handler',
       configureServer(server) {
         server.middlewares.use(async (req, res, next) => {
-          const host = req.headers.host || 'localhost:5173'
+          const host = req.headers.host || 'localhost:3000'
           const url = new URL(req.url, `http://${host}`)
 
           const localApiRoutes = {
@@ -139,7 +139,8 @@ export default defineConfig(({ mode }) => {
     },
   },
   server: {
-    port: 5173,
+    port: 3000,
+    strictPort: true,
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
     },

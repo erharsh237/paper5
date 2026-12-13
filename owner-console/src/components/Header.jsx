@@ -20,6 +20,7 @@ import {
   Menu,
   X
 } from 'lucide-react'
+import { ThemeToggle } from './ThemeToggle'
 
 const NAV_GROUPS = [
   { id: 'command-center', name: 'Home' },
@@ -60,7 +61,7 @@ const NAV_GROUPS = [
       { id: 'rbac', name: 'Admins & Audit', desc: 'Roles, admins & audit trail', icon: KeyRound }
     ]
   },
-  { id: 'paperclip', name: 'Paperclip AI' }
+  { id: 'paperclip', name: 'Papermate AI' }
 ]
 
 export function Header({
@@ -290,6 +291,8 @@ export function Header({
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-blue-600' : ''}`} />
           </button>
+
+          <ThemeToggle />
 
           {/* Profile Avatar & Dropdown */}
           <div

@@ -40,7 +40,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate }) {
 
   const items = [
     { title: 'Overview', module: 'command-center', icon: LayoutDashboard },
-    { title: 'Paperclip AI', module: 'paperclip', icon: Bot },
+    { title: 'Papermate AI', module: 'paperclip', icon: Bot },
     { title: 'Users', module: 'users', icon: Users },
     { title: 'Onboarding Emails', module: 'onboarding', icon: Mail },
     { title: 'Workspaces', module: 'workspaces', icon: Briefcase },

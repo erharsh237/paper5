@@ -1,6 +1,7 @@
 const ALLOWED_EXACT_ORIGINS = new Set([
   'https://paper5.co',
   'https://app.paper5.co',
+  'https://ops.paper5.co',
   'https://paper5.com',
   'https://app.paper5.com',
   'http://localhost:5173',

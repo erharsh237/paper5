@@ -217,3 +217,189 @@ html, body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.25);
 }
+
+/* ==============================================================================
+   INK-SPLASH VIEW TRANSITION FOR THEME SWITCHING (MATCHES app.paper5.co)
+   ============================================================================== */
+html.theme-transitioning::view-transition-old(root),
+html.theme-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-transitioning::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-transitioning::view-transition-new(root) {
+  z-index: 9999;
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><defs><filter id='ink'><feTurbulence type='fractalNoise' baseFrequency='0.045' numOctaves='4' seed='7' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise' scale='38' xChannelSelector='R' yChannelSelector='G'/></filter></defs><g filter='url(%23ink)' fill='%23000'><circle cx='100' cy='100' r='54'/><circle cx='72' cy='82' r='22'/><circle cx='128' cy='76' r='20'/><circle cx='132' cy='124' r='24'/><circle cx='74' cy='126' r='18'/><circle cx='52' cy='104' r='10'/><circle cx='148' cy='98' r='11'/><circle cx='102' cy='50' r='11'/><circle cx='98' cy='150' r='12'/></g></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><defs><filter id='ink'><feTurbulence type='fractalNoise' baseFrequency='0.045' numOctaves='4' seed='7' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise' scale='38' xChannelSelector='R' yChannelSelector='G'/></filter></defs><g filter='url(%23ink)' fill='%23000'><circle cx='100' cy='100' r='54'/><circle cx='72' cy='82' r='22'/><circle cx='128' cy='76' r='20'/><circle cx='132' cy='124' r='24'/><circle cx='74' cy='126' r='18'/><circle cx='52' cy='104' r='10'/><circle cx='148' cy='98' r='11'/><circle cx='102' cy='50' r='11'/><circle cx='98' cy='150' r='12'/></g></svg>");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  animation: paper5-ink-reveal 1.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes paper5-ink-reveal {
+  0% {
+    -webkit-mask-size: 0vmax 0vmax;
+    mask-size: 0vmax 0vmax;
+  }
+  100% {
+    -webkit-mask-size: 260vmax 260vmax;
+    mask-size: 260vmax 260vmax;
+  }
+}
+
+/* ==============================================================================
+   DARK THEME SYSTEM FOR OWNER CONSOLE
+   ============================================================================== */
+[data-theme="dark"] html,
+html[data-theme="dark"],
+body[data-theme="dark"] {
+  background-color: #090B10;
+  color: #F1F5F9;
+}
+
+[data-theme="dark"] .bg-\[\#F0F2F5\] {
+  background-color: #090B10 !important;
+}
+
+[data-theme="dark"] header {
+  background-color: #0D111A !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .pill-navbar {
+  background: #161B26;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .console-card,
+[data-theme="dark"] .bg-white {
+  background-color: #111622 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .bg-slate-50,
+[data-theme="dark"] .bg-slate-50\/50,
+[data-theme="dark"] .bg-slate-50\/70,
+[data-theme="dark"] .bg-slate-50\/80,
+[data-theme="dark"] .bg-slate-100,
+[data-theme="dark"] .bg-slate-100\/90 {
+  background-color: #161D2C !important;
+}
+
+[data-theme="dark"] .hover\:bg-slate-50:hover,
+[data-theme="dark"] .hover\:bg-slate-50\/70:hover,
+[data-theme="dark"] .hover\:bg-slate-100:hover,
+[data-theme="dark"] .hover\:bg-slate-100\/80:hover,
+[data-theme="dark"] .hover\:bg-slate-200\/60:hover,
+[data-theme="dark"] .hover\:bg-slate-200\/70:hover {
+  background-color: #1E2738 !important;
+}
+
+[data-theme="dark"] .text-slate-900,
+[data-theme="dark"] .text-slate-800 {
+  color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .text-slate-700 {
+  color: #CBD5E1 !important;
+}
+
+[data-theme="dark"] .text-slate-600,
+[data-theme="dark"] .text-slate-500 {
+  color: #94A3B8 !important;
+}
+
+[data-theme="dark"] .text-slate-400 {
+  color: #64748B !important;
+}
+
+[data-theme="dark"] .pill-nav-item.active,
+[data-theme="dark"] .pill-nav-item.active * {
+  color: #0D111A !important;
+}
+
+[data-theme="dark"] .bg-slate-900,
+[data-theme="dark"] .bg-slate-900 *,
+[data-theme="dark"] .bg-emerald-600,
+[data-theme="dark"] .bg-indigo-600,
+[data-theme="dark"] .bg-rose-600 {
+  color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .border-slate-100,
+[data-theme="dark"] .border-slate-200,
+[data-theme="dark"] .border-slate-200\/70,
+[data-theme="dark"] .border-slate-200\/80,
+[data-theme="dark"] .border-slate-200\/90,
+[data-theme="dark"] .border-black\/\[0\.06\],
+[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .console-input,
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: #0D111A !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #F1F5F9 !important;
+}
+
+[data-theme="dark"] .console-input:focus,
+[data-theme="dark"] input:focus,
+[data-theme="dark"] select:focus,
+[data-theme="dark"] textarea:focus {
+  border-color: #60A5FA !important;
+  box-shadow: 0 0 0 1px #60A5FA !important;
+}
+
+[data-theme="dark"] .btn-primary {
+  background: #F8FAFC;
+  color: #0D111A !important;
+  border-color: #F8FAFC;
+}
+
+[data-theme="dark"] .btn-primary:hover {
+  background: #E2E8F0;
+  border-color: #E2E8F0;
+}
+
+[data-theme="dark"] .btn-secondary {
+  background: #161D2C;
+  color: #E2E8F0;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="dark"] .btn-secondary:hover {
+  background: #1E2738;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+[data-theme="dark"] .console-table th {
+  background: #0D111A;
+  color: #94A3B8;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .console-table td {
+  color: #E2E8F0;
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .console-table tr:hover td {
+  background: #161D2C;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}

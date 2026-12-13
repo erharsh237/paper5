@@ -18,7 +18,7 @@ import {
 
 export const MODULES = [
   { id: 'command-center', name: 'Overview', icon: LayoutDashboard },
-  { id: 'paperclip', name: 'Paperclip AI', icon: Bot },
+  { id: 'paperclip', name: 'Papermate AI', icon: Bot },
   { id: 'users', name: 'Users', icon: Users },
   { id: 'onboarding', name: 'Onboarding Emails', icon: Mail },
   { id: 'workspaces', name: 'Workspaces', icon: Briefcase },

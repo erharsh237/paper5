@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
         name: 'local-owner-api-handler',
         configureServer(server) {
           server.middlewares.use(async (req, res, next) => {
-            const host = req.headers.host || 'localhost:5173'
+            const host = req.headers.host || 'localhost:5174'
             const url = new URL(req.url, `http://${host}`)
 
             if (url.pathname === '/product-film' || url.pathname === '/product-film.htm') {
@@ -89,8 +89,15 @@ export default defineConfig(({ mode }) => {
       postcss: path.resolve(__dirname, 'postcss.config.js')
     },
     server: {
-      port: 5173,
-      strictPort: true
+      port: 5174,
+      strictPort: true,
+      proxy: {
+        '/paperclip-api': {
+          target: process.env.PAPERCLIP_URL || 'http://127.0.0.1:3100',
+          changeOrigin: true,
+          rewrite: (reqPath) => reqPath.replace(/^\/paperclip-api/, '')
+        }
+      }
     }
   }
 })
