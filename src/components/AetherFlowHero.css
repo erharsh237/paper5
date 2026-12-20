@@ -14,7 +14,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background-color: var(--p5-canvas, #ffffff);
+  isolation: isolate;
+  background-color: #ffffff;
   border-bottom: none;
   user-select: none;
 }
@@ -39,8 +40,8 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(760px, 96vw);
-  height: min(680px, 88vh);
+  width: min(860px, 98vw);
+  height: min(660px, 88vh);
   display: flex;
   align-items: center;
   justify-content: center;

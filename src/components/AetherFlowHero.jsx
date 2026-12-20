@@ -267,12 +267,12 @@ export default function AetherFlowHero({
             </filter>
           </defs>
           {/* Outer stepped gray contour halos */}
-          <ellipse cx="400" cy="360" rx="285" ry="265" fill="#e4e4e7" opacity="0.65" filter="url(#aether-ink-edge-outer)" />
-          <ellipse cx="404" cy="356" rx="262" ry="244" fill="#a1a1aa" opacity="0.55" filter="url(#aether-ink-edge-outer)" />
-          <ellipse cx="396" cy="362" rx="240" ry="222" fill="#52525b" opacity="0.72" filter="url(#aether-ink-edge-mid)" />
-          <ellipse cx="400" cy="358" rx="218" ry="202" fill="#27272a" opacity="0.92" filter="url(#aether-ink-edge-mid)" />
+          <ellipse cx="400" cy="360" rx="315" ry="268" fill="#e4e4e7" opacity="0.68" filter="url(#aether-ink-edge-outer)" />
+          <ellipse cx="404" cy="356" rx="290" ry="246" fill="#a1a1aa" opacity="0.58" filter="url(#aether-ink-edge-outer)" />
+          <ellipse cx="396" cy="362" rx="265" ry="224" fill="#52525b" opacity="0.74" filter="url(#aether-ink-edge-mid)" />
+          <ellipse cx="400" cy="358" rx="240" ry="204" fill="#27272a" opacity="0.92" filter="url(#aether-ink-edge-mid)" />
           {/* Deep charcoal-black core */}
-          <ellipse cx="400" cy="360" rx="196" ry="182" fill="#111114" filter="url(#aether-ink-edge-core)" />
+          <ellipse cx="400" cy="360" rx="216" ry="184" fill="#111114" filter="url(#aether-ink-edge-core)" />
         </svg>
       </div>
 
