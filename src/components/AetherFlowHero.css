@@ -62,7 +62,6 @@
 
 .aether-content {
   position: relative;
-  z-index: 10;
   text-align: center;
   padding: 16px 20px;
   max-width: 860px;
@@ -72,6 +71,8 @@
 }
 
 .aether-hero-logo {
+  position: relative;
+  z-index: 10;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -80,6 +81,8 @@
 }
 
 .aether-headline {
+  position: relative;
+  z-index: 10;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: clamp(32px, 5.5vw, 64px);
   font-weight: 850;
@@ -126,9 +129,11 @@
 }
 
 .aether-subtext {
+  position: relative;
+  z-index: 10;
   font-size: clamp(14px, 1.6vw, 15.5px);
   line-height: 1.5;
-  color: #d4d4d8;
+  color: #ffffff;
   mix-blend-mode: difference;
   max-width: 720px;
   margin: 0 0 22px 0;
@@ -141,6 +146,8 @@
 
 /* ── Side-by-Side Modern Action Buttons ── */
 .aether-cta-row {
+  position: relative;
+  z-index: 10;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -192,13 +199,15 @@
 }
 
 .aether-hero-trust-badges {
+  position: relative;
+  z-index: 10;
   margin-top: 14px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #d4d4d8;
+  color: #ffffff;
   mix-blend-mode: difference;
 }
 

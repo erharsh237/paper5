@@ -251,28 +251,28 @@ export default function AetherFlowHero({
 
       {/* Organic Stepped Ink Backdrop */}
       <div className="aether-ink-backdrop" aria-hidden="true">
-        <svg viewBox="0 0 800 720" className="aether-ink-svg" preserveAspectRatio="xMidYMid meet">
+        <svg viewBox="0 0 900 660" className="aether-ink-svg" preserveAspectRatio="xMidYMid meet">
           <defs>
             <filter id="aether-ink-edge-outer" x="-15%" y="-15%" width="130%" height="130%">
               <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="4" seed="11" result="noise" />
-              <feDisplacementMap in="SourceGraphic" in2="noise" scale="48" xChannelSelector="R" yChannelSelector="G" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="52" xChannelSelector="R" yChannelSelector="G" />
             </filter>
             <filter id="aether-ink-edge-mid" x="-15%" y="-15%" width="130%" height="130%">
               <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="4" seed="23" result="noise" />
-              <feDisplacementMap in="SourceGraphic" in2="noise" scale="38" xChannelSelector="R" yChannelSelector="G" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="40" xChannelSelector="R" yChannelSelector="G" />
             </filter>
             <filter id="aether-ink-edge-core" x="-15%" y="-15%" width="130%" height="130%">
               <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="37" result="noise" />
-              <feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="30" xChannelSelector="R" yChannelSelector="G" />
             </filter>
           </defs>
           {/* Outer stepped gray contour halos */}
-          <ellipse cx="400" cy="360" rx="315" ry="268" fill="#e4e4e7" opacity="0.68" filter="url(#aether-ink-edge-outer)" />
-          <ellipse cx="404" cy="356" rx="290" ry="246" fill="#a1a1aa" opacity="0.58" filter="url(#aether-ink-edge-outer)" />
-          <ellipse cx="396" cy="362" rx="265" ry="224" fill="#52525b" opacity="0.74" filter="url(#aether-ink-edge-mid)" />
-          <ellipse cx="400" cy="358" rx="240" ry="204" fill="#27272a" opacity="0.92" filter="url(#aether-ink-edge-mid)" />
+          <ellipse cx="450" cy="330" rx="340" ry="248" fill="#e4e4e7" opacity="0.7" filter="url(#aether-ink-edge-outer)" />
+          <ellipse cx="454" cy="326" rx="312" ry="228" fill="#a1a1aa" opacity="0.6" filter="url(#aether-ink-edge-outer)" />
+          <ellipse cx="446" cy="332" rx="286" ry="208" fill="#52525b" opacity="0.75" filter="url(#aether-ink-edge-mid)" />
+          <ellipse cx="450" cy="328" rx="260" ry="188" fill="#27272a" opacity="0.92" filter="url(#aether-ink-edge-mid)" />
           {/* Deep charcoal-black core */}
-          <ellipse cx="400" cy="360" rx="216" ry="184" fill="#111114" filter="url(#aether-ink-edge-core)" />
+          <ellipse cx="450" cy="330" rx="234" ry="170" fill="#111114" filter="url(#aether-ink-edge-core)" />
         </svg>
       </div>
 
