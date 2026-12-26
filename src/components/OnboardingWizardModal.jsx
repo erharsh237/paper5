@@ -33,12 +33,10 @@ const TIERS = [
   {
     id: 'team',
     name: 'Team',
-    badge: 'Launch Special - Recommended',
+    badge: 'Recommended • Free',
     recommended: true,
-    price: '₹0',
-    originalMonthlyPrice: '₹200/mo',
-    originalAnnualPrice: '₹160/mo',
-    subtext: '100% Unlocked during Launch',
+    price: 'Free',
+    subtext: 'Free Forever',
     workspaces: '5 Workspaces',
     seats: 'Up to 7 Seats',
     features: [
@@ -54,10 +52,8 @@ const TIERS = [
     id: 'scale',
     name: 'Pro',
     badge: 'High-Velocity Engineering',
-    price: '₹0',
-    originalMonthlyPrice: '₹500/mo',
-    originalAnnualPrice: '₹400/mo',
-    subtext: '100% Unlocked during Launch',
+    price: 'Free',
+    subtext: 'Free Forever',
     workspaces: '10 Workspaces',
     seats: 'Unlimited Seats',
     features: [
@@ -378,7 +374,7 @@ export default function OnboardingWizardModal() {
             {step === 4 && 'Data Storage & Persistence Preference'}
           </h2>
           <p style={{ margin: 0, fontSize: '14px', color: '#71717a', lineHeight: 1.5, maxWidth: '600px', marginLeft: 'auto', marginRight: 'auto' }}>
-            {step === 1 && 'Choose an account tier to unlock Paper5. Paid plans are 100% Free during Launch.'}
+            {step === 1 && 'Choose an account tier to unlock Paper5. All plans are 100% Free.'}
             {step === 2 && 'Review and accept our legal terms, privacy policy, and data processing agreement to continue.'}
             {step === 3 && 'Name your workspace and align your agile workflow methodology.'}
             {step === 4 && 'Choose whether to enable persistent cloud database backup or transient memory mode.'}

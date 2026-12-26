@@ -47,12 +47,12 @@ export const MARKETING_PLANS = {
     name: 'Team',
     target: 'For growing dev agencies and product squads needing clear ownership, risk radar, and PR sync.',
     popular: true,
-    ctaText: 'Claim Team Access',
+    ctaText: 'Start Team Free',
     prices: {
-      INR: { launch: '0', futureMonthly: '₹200', futureAnnual: '₹160', note: null },
-      USD: { launch: '0', futureMonthly: null, futureAnnual: null, note: 'Free during public launch' }
+      INR: { launch: '0', futureMonthly: null, futureAnnual: null, note: 'Free Forever Plan' },
+      USD: { launch: '0', futureMonthly: null, futureAnnual: null, note: 'Free Forever Plan' }
     },
-    period: 'during launch',
+    period: '/ month • forever',
     features: [
       'Everything in Starter, plus:',
       'Up to 5 workspaces and 7 squad members',
@@ -67,12 +67,12 @@ export const MARKETING_PLANS = {
     name: 'Pro',
     target: 'For multi-squad agencies requiring custom methodologies, audit reporting, and API access.',
     popular: false,
-    ctaText: 'Claim Pro Access',
+    ctaText: 'Start Pro Free',
     prices: {
-      INR: { launch: '0', futureMonthly: '₹500', futureAnnual: '₹400', note: null },
-      USD: { launch: '0', futureMonthly: null, futureAnnual: null, note: 'Free during public launch' }
+      INR: { launch: '0', futureMonthly: null, futureAnnual: null, note: 'Free Forever Plan' },
+      USD: { launch: '0', futureMonthly: null, futureAnnual: null, note: 'Free Forever Plan' }
     },
-    period: 'during launch',
+    period: '/ month • forever',
     features: [
       'Everything in Team, plus:',
       'Up to 10 workspaces & unlimited squad members',

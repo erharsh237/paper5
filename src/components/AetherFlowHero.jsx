@@ -320,7 +320,7 @@ export default function AetherFlowHero({
         </div>
 
         <div className="aether-hero-trust-badges">
-          <span>Free during launch</span>
+          <span>100% Free</span>
           <span className="dot-sep" aria-hidden="true">•</span>
           <span>No credit card required</span>
         </div>

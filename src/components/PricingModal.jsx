@@ -95,8 +95,8 @@ export default function PricingModal({
         </button>
         
         <div className="pm-header">
-          <h2>{title || (upgradeOnly ? "Workspace Limit Reached — Upgrade to Continue" : "Launch Special: 100% Free Access")}</h2>
-          <p>{subtitle || (upgradeOnly ? "Your current plan has reached its maximum workspace capacity. Upgrade to unlock additional workspaces." : "All features, integrations, and workspaces are completely unlocked during our early access period.")}</p>
+          <h2>{title || (upgradeOnly ? "Workspace Limit Reached — Switch Plan" : "100% Free Access")}</h2>
+          <p>{subtitle || (upgradeOnly ? "Your current plan has reached its maximum workspace capacity. Switch to a higher tier for free to unlock additional workspaces." : "All plans, features, integrations, and workspaces are completely free.")}</p>
 
           {/* Billing Cycle Switcher */}
           <div className="pm-cycle-wrapper">
@@ -195,13 +195,12 @@ export default function PricingModal({
 
             <div className="pm-price-box">
               <div className="pm-strikethrough">
-                <span className="struck">{isAnnual ? '₹160' : '₹200'}</span>
-                <span>{isAnnual ? '/ month billed annually' : '/ month after launch'}</span>
+                <span className="free-forever">Free Forever Plan</span>
               </div>
               <div className="pm-price-main">
                 <span className="pm-price-currency">₹</span>
                 <span className="pm-price-amount">0</span>
-                <span className="pm-price-period">during launch</span>
+                <span className="pm-price-period">/ month · forever</span>
               </div>
             </div>
             
@@ -258,13 +257,12 @@ export default function PricingModal({
 
             <div className="pm-price-box">
               <div className="pm-strikethrough">
-                <span className="struck">{isAnnual ? '₹400' : '₹500'}</span>
-                <span>{isAnnual ? '/ month billed annually' : '/ month after launch'}</span>
+                <span className="free-forever">Free Forever Plan</span>
               </div>
               <div className="pm-price-main">
                 <span className="pm-price-currency">₹</span>
                 <span className="pm-price-amount">0</span>
-                <span className="pm-price-period">during launch</span>
+                <span className="pm-price-period">/ month · forever</span>
               </div>
             </div>
             

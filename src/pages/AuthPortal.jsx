@@ -380,16 +380,16 @@ function SignupForm({ activePlanId, activeCycle, onSwitchToLogin }) {
     },
     team: {
       name: 'Team Plan',
-      badge: activeCycle === 'annual' ? 'Annual Subscription (Save 20%)' : 'Monthly Subscription',
-      period: activeCycle === 'annual' ? '₹160 / month billed annually • ₹0 during launch' : '₹200 / month • ₹0 during launch',
+      badge: 'Free Forever',
+      period: 'Free • forever',
       features: '6 Agile Workflows (Scrum, Kanban, XP, Lean, Scrumban) • Up to 7 Members • 5 Workspaces',
       badgeColor: '#4f46e5',
       badgeBg: 'rgba(79, 70, 229, 0.1)'
     },
     pro: {
       name: 'Pro Plan',
-      badge: activeCycle === 'annual' ? 'Annual Subscription (Save 20%)' : 'Monthly Subscription',
-      period: activeCycle === 'annual' ? '₹400 / month billed annually • ₹0 during launch' : '₹500 / month • ₹0 during launch',
+      badge: 'Free Forever',
+      period: 'Free • forever',
       features: 'All 8 Agile Workflows (Spotify & SAFe Enterprise) • Unlimited Members • 10 Workspaces',
       badgeColor: '#7c3aed',
       badgeBg: 'rgba(124, 58, 237, 0.1)'

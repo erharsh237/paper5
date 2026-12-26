@@ -1000,53 +1000,17 @@ export default function Landing() {
         </section>
 
         {/* ════════════════════════════════════════════════════════════════
-            7.5. LAUNCH CONFETTI BANNER SECTION
-            ════════════════════════════════════════════════════════════════ */}
-        <section
-          id="launch-offer"
-          className="launch-offer-section"
-          style={{
-            position: 'relative',
-            overflow: 'hidden'
-          }}
-        >
-          <ScaleReveal scale={0.92} y={40} className="section-container launch-offer-card" style={{ position: 'relative', zIndex: 2 }}>
-            <h2
-              style={{
-                fontSize: 'clamp(28px, 4vw, 40px)',
-                fontWeight: 700,
-                letterSpacing: '-0.035em',
-                margin: '0 0 10px',
-                color: 'var(--p5-ink, #09090b)'
-              }}
-            >
-              Free till 31st December 2026
-            </h2>
-            <p
-              style={{
-                fontSize: '16px',
-                color: 'var(--p5-ink-muted, #52525b)',
-                margin: 0,
-                lineHeight: 1.6
-              }}
-            >
-              Full access to Paper5 during our public launch — no credit card required.
-            </p>
-          </ScaleReveal>
-        </section>
-
-        {/* ════════════════════════════════════════════════════════════════
             8. PRICING SECTION (LIGHT)
-            Transparent Plans • Free During Launch • Structured Tiers
+            Transparent Plans • 100% Free • Structured Tiers
             ════════════════════════════════════════════════════════════════ */}
         <section id="pricing" className="pricing-section ">
           <div className="section-container">
             <FadeUp className="section-header">
               <h2 className="section-title">
-                Simple Plans. Free During Launch.
+                Simple Plans. 100% Free.
               </h2>
               <p className="section-description">
-                Flat team pricing for dev agencies—free with all features unlocked during launch.
+                All Paper5 plans are completely free—no credit card or paid upgrade required.
               </p>
             </FadeUp>
 
@@ -1186,7 +1150,7 @@ export default function Landing() {
 
               {/* Team Tier (Recommended) */}
               <StaggerItem className="pricing-card recommended" y={65} scale={0.91} whileHover={{ y: -6 }}>
-                <div className="recommended-badge">Recommended • Launch Access</div>
+                <div className="recommended-badge">Recommended • Free Forever</div>
                 <div className="tier-header">
                   <div className="tier-name">{PLANS.team.name}</div>
                   <p className="tier-target">{PLANS.team.target}</p>
@@ -1278,7 +1242,7 @@ export default function Landing() {
             {/* TODO: replace with finalized policy when launch pricing transitions */}
             <FadeUp delay={0.1} className="pricing-launch-policy-box">
               <p>
-                <strong>What happens when launch ends?</strong> All workspaces registered during the public launch will receive at least 30 days advance notice before any billing begins, with an option to stay on a grandfathered free tier.
+                <strong>100% Free Forever:</strong> All Paper5 plans—Starter, Team, and Pro—are completely free with no credit card required.
               </p>
             </FadeUp>
           </div>
@@ -1400,7 +1364,7 @@ export default function Landing() {
                 </motion.button>
               </StaggerItem>
               <StaggerItem className="final-cta-trust-strip" y={24}>
-                <span>Free during launch</span>
+                <span>100% Free</span>
                 <span className="dot-sep" aria-hidden="true">•</span>
                 <span>No credit card required</span>
               </StaggerItem>

@@ -15,12 +15,12 @@ import './PricingPage.css'
 
 const PRICING_FAQS = [
   {
-    question: 'How much does Paper5 cost during public launch?',
-    answer: 'All Paper5 tiers—Starter, Team, and Pro—are $0 (₹0) during the public launch period. No credit card is required to create a workspace.'
+    question: 'How much does Paper5 cost?',
+    answer: 'All Paper5 tiers—Starter, Team, and Pro—are 100% free ($0 / ₹0). No credit card is required to create a workspace.'
   },
   {
-    question: 'What happens when the public launch period ends?',
-    answer: 'All workspaces registered during the public launch will receive at least 30 days advance notice before any billing begins, with an option to stay on the free-forever Starter tier.'
+    question: 'Are there any hidden fees or paid upgrades?',
+    answer: 'No. Every plan—Starter, Team, and Pro—is completely free.'
   },
   {
     question: 'Does Paper5 charge per seat or per workspace?',
@@ -84,7 +84,7 @@ export default function PricingPage() {
           price: '0',
           priceCurrency: currency,
           availability: 'https://schema.org/InStock',
-          description: 'Starter Plan is free forever; Team and Pro tiers are $0 during public launch.'
+          description: 'Starter, Team, and Pro plans are 100% free.'
         }
       },
       {
@@ -120,7 +120,7 @@ export default function PricingPage() {
             Simple, Flat-Rate Pricing for Dev Agencies &amp; Studios.
           </h1>
           <p className="pricing-page-subtitle">
-            Start free with zero credit card required. All Team and Pro features are unlocked at {symbol}0 during our public launch.
+            All Starter, Team, and Pro plans are 100% free ({symbol}0) — no credit card required.
           </p>
         </header>
 
@@ -167,7 +167,7 @@ export default function PricingPage() {
             return (
               <div key={plan.id} className={`pricing-card ${plan.popular ? 'recommended' : ''}`}>
                 {plan.popular && (
-                  <div className="recommended-badge">Recommended • Launch Access</div>
+                  <div className="recommended-badge">Recommended • Free Forever</div>
                 )}
                 <div className="tier-header">
                   <div className="tier-name">{plan.name}</div>

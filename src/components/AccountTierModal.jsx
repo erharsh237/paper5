@@ -26,11 +26,10 @@ const TIERS = [
   {
     id: 'team',
     name: 'Team',
-    badge: 'Launch Special - Recommended',
+    badge: 'Recommended • Free',
     recommended: true,
-    price: '₹0',
-    originalPrice: '₹200/mo',
-    subtext: '100% Unlocked during Launch',
+    price: 'Free',
+    subtext: 'Free Forever',
     workspaces: '5 Workspaces',
     seats: 'Up to 7 Seats',
     features: [
@@ -45,9 +44,8 @@ const TIERS = [
     id: 'scale',
     name: 'Pro',
     badge: 'High-Velocity Engineering',
-    price: '₹0',
-    originalPrice: '₹500/mo',
-    subtext: '100% Unlocked during Launch',
+    price: 'Free',
+    subtext: 'Free Forever',
     workspaces: '10 Workspaces',
     seats: 'Unlimited Seats',
     features: [
@@ -133,7 +131,7 @@ export default function AccountTierModal() {
             Select Your Account Tier to Continue
           </h2>
           <p style={{ margin: 0, fontSize: '14px', color: '#71717a', lineHeight: 1.5, maxWidth: '600px', marginLeft: 'auto', marginRight: 'auto' }}>
-            Choose an account tier to finish setting up your workspace. All paid plans are <strong>100% Free during Launch</strong>. Selection is required to proceed.
+            Choose an account tier to finish setting up your workspace. All plans are <strong>100% Free</strong>. Selection is required to proceed.
           </p>
         </div>
 
